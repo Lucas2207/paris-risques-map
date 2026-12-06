@@ -49,14 +49,15 @@ function framing() {
   return { paddingTopLeft: [330, 20], paddingBottomRight: [selectedCommune ? 360 : 20, 20] };
 }
 
-function selectCommune(code) {
+// Désélection : la carte reste où elle est (recadrage sur tout le territoire seulement avec overview, bouton de réinitialisation)
+function selectCommune(code, overview = false) {
   selectedCommune = code;
   map.closePopup();
   document.getElementById('commune-select').value = code || '';
   selectionListeners.forEach((listener) => listener());
   const commune = communes.find((c) => c.properties.NISCODE === code);
   if (commune) map.fitBounds(commune.layer.getBounds(), framing());
-  else if (regionBounds) map.fitBounds(regionBounds, framing());
+  else if (overview && regionBounds) map.fitBounds(regionBounds, framing());
 }
 
 // Point dans un polygone GeoJSON (règle pair-impair)
@@ -261,7 +262,7 @@ getJson('zones_police.geojson').then((data) => { policeData = data; refreshPolic
 const toggle = (layer, on) => { if (layer) (on ? layer.addTo(map) : map.removeLayer(layer)); };
 checkbox('show-communes').addEventListener('change', (e) => toggle(communesLayer, e.target.checked));
 checkbox('show-police').addEventListener('change', (e) => toggle(policeLayer, e.target.checked));
-document.getElementById('reset').addEventListener('click', () => selectCommune(null));
+document.getElementById('reset').addEventListener('click', () => selectCommune(null, true));
 
 const normalize = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 document.getElementById('search').addEventListener('input', (e) => {
