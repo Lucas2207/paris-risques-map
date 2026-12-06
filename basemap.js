@@ -9,10 +9,19 @@
   };
   let namedLayers = []; // couches du style portant un nom
   let vector;
+  // Noms de lieux du fond : retirés dans Paris (labels.js nomme arrondissements et quartiers) et, petite couronne cochée,
+  // retirés pour les communes de la petite couronne (labels.js les nomme, cliquables) ; les autres lieux restent
+  const placeFilters = {};
+  let pcGeometry = null;
+  let pcNames = [];
+  const placeFilter = (id) => ['all', placeFilters[id], ...(petiteCouronne && pcGeometry
+    ? [['!', ['all', ['within', pcGeometry], ['in', ['coalesce', ['get', 'name:fr'], ['get', 'name']], ['literal', pcNames]]]]] : [])];
 
   async function loadStyle() {
-    const [style, region] = await Promise.all([
-      fetch('https://tiles.openfreemap.org/styles/liberty').then((r) => r.json()), regionReady]);
+    const [style, region, communesData] = await Promise.all([
+      fetch('https://tiles.openfreemap.org/styles/liberty').then((r) => r.json()), regionReady, getJson('communes.geojson')]);
+    pcGeometry = region.features.find((f) => f.properties.TERR === 'pc')?.geometry;
+    pcNames = communesData.features.filter((f) => f.properties.TERR === 'pc').map((f) => f.properties.NAMEFRE);
     style.layers.forEach((layer) => {
       const field = JSON.stringify(layer.layout?.['text-field'] || '');
       if (layer.type !== 'symbol' || !field.includes('name')) return;
@@ -20,11 +29,13 @@
       layer.layout['text-field'] = nameExpression();
       if (layer.id.startsWith('label_')) {
         // Dans Paris, les noms de lieux sont ceux de labels.js (arrondissements et quartiers officiels)
-        layer.filter = ['all', layer.filter, ['!', ['within', region.features[0].geometry]]];
+        placeFilters[layer.id] = ['all', layer.filter, ['!', ['within', region.features[0].geometry]]];
+        layer.filter = placeFilter(layer.id);
       }
       if (layer.id.startsWith('label_country')) {
         // Le nom de la France est celui de labels.js, cliquable
-        layer.filter = ['all', layer.filter, ['!=', ['get', 'iso_a2'], 'FR']];
+        placeFilters[layer.id] = ['all', placeFilters[layer.id], ['!=', ['get', 'iso_a2'], 'FR']];
+        layer.filter = placeFilter(layer.id);
         Object.assign(layer.layout, { 'text-transform': 'uppercase', 'text-letter-spacing': 0.08 });
       }
       if (layer.id.startsWith('water')) layer.paint = { ...layer.paint, 'text-color': '#2f5f7a' };
@@ -72,6 +83,12 @@
     });
     if (current !== 'baseSatellite') vector.addTo(map);
   }).catch(console.error);
+
+  onTerritory(() => {
+    const gl = vector?.getMaplibreMap?.();
+    if (!gl) return;
+    Object.keys(placeFilters).forEach((id) => { if (gl.getLayer(id)) gl.setFilter(id, placeFilter(id)); });
+  });
 
   onLanguage(() => {
     const gl = vector?.getMaplibreMap?.();
