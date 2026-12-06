@@ -125,6 +125,7 @@ function quarterPopup(p) {
   const figures = `${t('inhabitants')} (2022) : ${value(p.population)}<br>${t('density')} : ${value(p.densite)}<br>`;
   return `<b>${quarterName(p)}</b><br>${commune ? `${communeName(commune.properties)}<br>` : ''}${figures}`
     + `${t('area')} : ${number(p.superficie, 2)} km²<br>`
+    + `${stopsOf('quartiers', String(p.code)) ? `${stopsLine(stopsOf('quartiers', String(p.code)))}<br>` : ''}`
     + `${commune ? `${policeHtml(commune.properties.POLICEZONE)}<br>` : ''}<small>${t('srcQuarters')}</small><br>`
     + `<div class="row">${compareButton(`q:${p.code}`)}`
     + `${commune ? `<button type="button" class="action" data-commune="${commune.properties.NISCODE}">${t('zoomCommune')}</button>` : ''}</div>`;
@@ -320,3 +321,30 @@ const waterTextHtml = (dep, postcodes) => `<p class="note">${dep && dep !== '75'
 // Codes postaux : 75001 à 75020, plus 75116 pour une partie du 16e
 const POSTCODES = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(75101 + i), `750${String(i + 1).padStart(2, '0')}${i === 15 ? ', 75116' : ''}`]));
 const postcodesOf = (p) => POSTCODES[p.NISCODE] || (p.CP || []).join(', ');
+
+// Arrêts de transport par commune et par quartier (scripts/analyse_arrets.py, réseau IDFM relevé le 6 décembre 2026).
+// Métro, RER, Transilien : une station sur une limite compte des deux côtés ; les ensembles (Paris, Paris + petite couronne) sans doublon.
+let stopStats = null;
+const stopsReady = getJson('transport/arrets_stats.json').then((d) => { stopStats = d; return d; }).catch((e) => { console.error(e); return null; });
+const STOP_KEYS = ['total', 'metro', 'rer', 'transilien', 'tram', 'bus', 'lignes'];
+const stopsOf = (kind, code) => {
+  const v = stopStats?.[kind]?.[code];
+  return v ? Object.fromEntries(STOP_KEYS.map((k, i) => [k, v[i]])) : null;
+};
+const regionStops = () => stopsOf('ensembles', petiteCouronne ? 'pc' : 'paris');
+const regionArea = () => communes.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0);
+// Tableaux complets (CSV) : publiés avec le site, dans analyses/
+const analysesUrl = (file) => `${DATA.replace('data/processed/', '')}analyses/${file}`;
+// Fiche : arrêts par mode, densité au km² comparée à l'ensemble du territoire
+function stopsHtml(s, km2, csvFile) {
+  if (!s) return `<p class="note">${t('stopsNone')}</p>`;
+  const ref = regionStops();
+  const row = (label, v) => `<dt>${label}</dt><dd>${number(v)}</dd>`;
+  return `<dl class="facts">${row(t('stopsAll'), s.total)}${row(t('stopsMetro'), s.metro)}${row(t('stopsRer'), s.rer)}${row(t('stopsTransilien'), s.transilien)}`
+    + `${row(t('stopsTram'), s.tram)}${row(t('stopsBus'), s.bus)}${row(t('stopsLines'), s.lignes)}`
+    + `<dt>${t('stopsPerKm2')}</dt><dd>${number(s.total / km2, 1)}<br>${ref ? vsRegion(s.total / km2, ref.total / regionArea(), 1) : ''}</dd></dl>`
+    + `<p class="note">${t('stopsMethod')} <a href="${analysesUrl(csvFile)}" target="_blank" rel="noopener">${t('stopsCsv')}</a></p>`;
+}
+// Une ligne pour la fenêtre d'un quartier ou d'une adresse
+const stopsLine = (s) => (s ? `${t('stopsAll')} : ${number(s.total)} (${[['metro', 'stopsMetro'], ['rer', 'stopsRer'], ['transilien', 'stopsTransilien'], ['tram', 'stopsTram'], ['bus', 'stopsBus']]
+  .filter(([k]) => s[k]).map(([k, key]) => `${t(key).toLowerCase()} ${number(s[k])}`).join(', ')})` : '');

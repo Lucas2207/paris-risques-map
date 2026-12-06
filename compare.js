@@ -30,13 +30,14 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     // Taux : population la plus récente publiée (2023 pour 2024 et 2025, comme le SSMSI)
     ratePopAt: (year) => getPopulation(p.NISCODE, year),
     crimeAt: (indicator, year) => (crimeData.annees.includes(year) ? crimeData.communes[p.NISCODE][indicator][crimeData.annees.indexOf(year)] : null),
+    stops: () => stopsOf('communes', p.NISCODE),
   });
   const quarterTerritory = (feature) => {
     const p = feature.properties;
     return {
       id: `q:${p.code}`, type: 'quarter', code: p.code, name: () => quarterName(p), feature: () => feature, commune: communeOfQuarter(p),
       searchNames: Object.values(p.noms), area: p.superficie, popAt: (year) => (year === BASE_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null,
+      crimeAt: () => null, stops: () => stopsOf('quartiers', String(p.code)),
     };
   };
   const sectorTerritory = (feature) => {
@@ -44,7 +45,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     return {
       id: `s:${p.code}`, type: 'sector', code: p.code, name: () => p.nom[lang] || p.nom.fr, feature: () => feature, commune: p.commune,
       searchNames: [p.nom.fr, p.code], area: p.superficie, popAt: (year) => (year === SECTOR_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null,
+      crimeAt: () => null, stops: () => null,
     };
   };
   const regionTerritory = () => ({
@@ -54,6 +55,8 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     ratePopAt: (year) => communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0),
     crimeAt: (indicator, year) => (crimeData.annees.includes(year)
       ? communes.reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][indicator][crimeData.annees.indexOf(year)] || 0), 0) : null),
+    // Ensemble : chaque station une fois (pas la somme des communes)
+    stops: () => regionStops(),
   });
   const territoriesOf = (type) => {
     if (type === 'commune') return communes.map(communeTerritory);
@@ -103,6 +106,18 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       list.push({ group: t('crime') });
       Object.keys(crimeData.indicateurs).forEach((key) => list.push({ label: t(`ind_${key}`), values: all.map((c) => crimeValue(c, key)), crime: true, vs: state.metric !== 'count' }));
     }
+    // Transports en commun (réseau actuel, indépendant de l'année) : pas pour les IRIS
+    if (stopStats && cols.some((c) => c.territory.type !== 'sector')) {
+      const stop = (c, k) => c.territory.stops?.()?.[k] ?? null;
+      list.push({ group: t('transportStops'), plain: true });
+      list.push({ label: t('stopsAll'), values: all.map((c) => stop(c, 'total')), digits: 0 });
+      list.push({ label: t('stopsMetro'), values: all.map((c) => stop(c, 'metro')), digits: 0 });
+      list.push({ label: t('stopsRailPlus'), values: all.map((c) => (stop(c, 'rer') === null ? null : stop(c, 'rer') + stop(c, 'transilien'))), digits: 0 });
+      list.push({ label: t('stopsTram'), values: all.map((c) => stop(c, 'tram')), digits: 0 });
+      list.push({ label: t('stopsBus'), values: all.map((c) => stop(c, 'bus')), digits: 0 });
+      list.push({ label: t('stopsLines'), values: all.map((c) => stop(c, 'lignes')), digits: 0 });
+      list.push({ label: t('stopsPerKm2'), values: all.map((c) => (stop(c, 'total') === null ? null : stop(c, 'total') / c.territory.area)), digits: 1, vs: true });
+    }
     return list;
   }
 
@@ -128,7 +143,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const ref = state.mode === 'territories' && !cols.some((c) => c.territory.type === 'region') ? { territory: regionTerritory(), year: state.year } : null;
     const refHead = ref ? `<th scope="col" class="ref">${t('regionColumn')}</th>` : '';
     const body = rows(cols, ref).map((r) => {
-      if (r.group) return `<tr class="group"><th colspan="${cols.length + (ref ? 2 : 1)}">${r.group} ${metricSelect()}</th></tr>`;
+      if (r.group) return `<tr class="group"><th colspan="${cols.length + (ref ? 2 : 1)}">${r.group}${r.plain ? '' : ` ${metricSelect()}`}</th></tr>`;
       return `<tr><th scope="row">${r.label}</th>${r.values.map((v, i) => `<td${ref && i === 0 ? ' class="ref"' : ''}>${ref && i > 0 && r.vs ? gapArrow(v, r.values[0]) : ''}${show(v, r.crime ? crimeDigits(v) : r.digits)}</td>`).join('')}</tr>`;
     }).join('');
     const single = cols.some((c) => SINGLE.includes(c.territory.type));
@@ -136,7 +151,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const notes = [
       single ? t('noQuarterCrime') : '',
       sectors ? t('sectorYearOnly') : (single && state.year !== BASE_YEAR ? t('quarterYearOnly') : t('crimeYears')),
-      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}`,
+      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}`,
     ].filter(Boolean).map((n) => `<p class="note">${n}</p>`).join('');
     return `<table class="compare-table"><thead><tr><td></td>${refHead}${head}</tr></thead><tbody>${body}</tbody></table>${notes}`;
   }
@@ -472,5 +487,5 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     if (!side.hidden) buildSide();
     render();
   });
-  Promise.all([crimeReady, quartersReady, populationReady]).then(() => render()).catch(console.error);
+  Promise.all([crimeReady, quartersReady, populationReady, stopsReady]).then(() => render()).catch(console.error);
 })();
