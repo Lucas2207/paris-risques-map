@@ -1,4 +1,4 @@
-// Langues de l'interface et des noms : une seule langue affichée à la fois (fichier produit par scripts/make_i18n.js).
+// Langues de l'interface et des noms : une seule langue affichée à la fois. Tous les textes de la carte sont ici (modifier ce fichier directement).
 const LANGS = ['fr', 'en'];
 const LOCALES = { fr: 'fr-FR', en: 'en-GB' };
 
