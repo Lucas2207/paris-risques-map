@@ -45,8 +45,13 @@ const riskApi = {};
 
   const georisques = (ref) => `https://www.georisques.gouv.fr/risques/installations/donnees/details/${ref}`;
 
-  const underground = async (kind) => L.geoJSON((await load('sous_sol')).filter((f) => f.properties.kind === kind), { pane: 'riskAreas', interactive: false,
-    style: { color: UNDERGROUND[kind][0], weight: 1, fillColor: UNDERGROUND[kind][0], fillOpacity: 0.35, dashArray: kind === 'gypse' ? '4 3' : null } });
+  // Petite couronne : périmètres dont la nature n'est pas précisée (« mixte »), montrés avec les carrières comme avec le gypse
+  const MIXED = '#7f6a4f';
+  const underground = async (kind) => L.geoJSON((await load('sous_sol')).filter((f) => inTerritory(f.properties) && [kind, 'mixte'].includes(f.properties.kind)), { pane: 'riskAreas', interactive: false,
+    style: (f) => {
+      const color = f.properties.kind === 'mixte' ? MIXED : UNDERGROUND[kind][0];
+      return { color, weight: 1, fillColor: color, fillOpacity: 0.35, dashArray: f.properties.kind === 'gypse' ? '4 3' : f.properties.kind === 'mixte' ? '2 3' : null };
+    } });
 
   const builders = {
     async flood(level) {
@@ -174,6 +179,7 @@ const riskApi = {};
       on('chk-quake') ? `<div><i class="swatch dot" style="background:rgba(42,161,152,.55);border-color:#0f4c5c"></i><span>${t('quakeLegend')}</span></div>` : '',
       on('chk-seveso') ? dot(LEVEL.haut, t('seuil_haut')) + dot(LEVEL.bas, t('seuil_bas')) : '',
       ...Object.entries(UNDERGROUND).filter(([, [, key]]) => on(`chk-${key}`)).map(([, [color, key]]) => dot(color, t(key), 'fill')),
+      petiteCouronne && (on('chk-quarries') || on('chk-gypsum')) ? dot(MIXED, t('undergroundMixed'), 'fill') : '',
       on('chk-seveso-zones') ? dot('rgba(192,57,43,.2)', t('sevesoZones'), 'fill') : '',
       on('chk-pipelines') ? Object.entries(PIPES).map(([k, color]) => `<div><i class="swatch line" style="background:${color}"></i><span>${t(`pipe_${k}`)}</span></div>`).join('') : '',
       on('chk-power') ? sym('power', '⚡︎', t('power')) : '',
@@ -205,4 +211,14 @@ const riskApi = {};
   };
   riskApi.set = (id, on) => { checkbox(id).checked = on; checkbox(id).dispatchEvent(new Event('change')); };
   onLanguage(() => mapLegend.refresh());
+  // Carrières et gypse dépendent du territoire : couches reconstruites
+  onTerritory(() => {
+    ['chk-quarries', 'chk-gypsum'].forEach((id) => {
+      if (layers[id]) map.removeLayer(layers[id]);
+      delete layers[id];
+      delete building[id];
+      if (checkbox(id).checked) apply(id).catch(console.error);
+    });
+    mapLegend.refresh();
+  });
 })();

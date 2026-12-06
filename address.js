@@ -52,7 +52,7 @@
     const api = window.airApi;
     const [[south, west], [north, east]] = api.STREET.bbox;
     if (latlng.lng < west || latlng.lng > east || latlng.lat < south || latlng.lat > north) return Promise.resolve(null);
-    const key = `${pollutant}_${year}`;
+    const key = `${api.STREET.dir}/${pollutant}_${year}`;
     streetImages[key] = streetImages[key] || new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
@@ -63,7 +63,7 @@
         resolve(ctx);
       };
       img.onerror = () => resolve(null);
-      img.src = `${DATA}atmostreet/${key}.png`;
+      img.src = `${DATA}${key}.png`;
     });
     return streetImages[key].then((ctx) => {
       if (!ctx) return null;
@@ -108,9 +108,8 @@
   }
 
   // --- Eau du robinet : résultats officiels du contrôle sanitaire (ministère de la Santé) et Eau de Paris ---
-  const waterHtml = (r) => `<p class="note">${t('addressWaterText')}</p>`
-    + `<p class="note">${t('addressWaterHint')} : <b>Paris (75)</b> · <b>${r.pc}</b></p>`
-    + waterLinksHtml()
+  const waterHtml = (r) => waterTextHtml(r.pc.slice(0, 2), r.pc)
+    + waterLinksHtml(r.pc.slice(0, 2))
     + pfasHtml();
 
   // Bruit : tranche de décibels lue sur la carte de Bruitparif
@@ -205,18 +204,29 @@
 
 
   // --- Recherche dans le registre : rue, numéro, code postal ou commune ---
-  let registry;
+  let parisRegistry;
+  let pcRegistry;
   const ABBREVIATIONS = { av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', boul: 'boulevard', pl: 'place', st: 'saint', ste: 'sainte', r: 'rue',
     fg: 'faubourg', fbg: 'faubourg', imp: 'impasse', pass: 'passage', sq: 'square', all: 'allee', crs: 'cours', q: 'quai', rte: 'route', vla: 'villa', ch: 'chemin' };
   const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean).map((w) => ABBREVIATIONS[w] || w);
-  const loadRegistry = () => registry || (registry = getJson('adresses.json').then((json) => {
+  const prepare = (json) => {
     json.rues.forEach((street) => {
       street.tokens = [plain(street.fr), plain(street.nl)];
       street.towns = [plain(street.m[0]).join(' '), plain(street.m[1]).join(' ')];
       street.list = street.h.split(' ');
     });
     return json;
-  }));
+  };
+  // Paris toujours ; petite couronne (adresses_pc.json, 9 Mo) seulement si la case est cochée
+  const loadRegistry = async () => {
+    parisRegistry = parisRegistry || getJson('adresses.json').then(prepare);
+    if (!petiteCouronne) return parisRegistry;
+    pcRegistry = pcRegistry || getJson('adresses_pc.json').then(prepare);
+    const [paris, pc] = await Promise.all([parisRegistry, pcRegistry]);
+    return { echelle: paris.echelle, rues: paris.rues.concat(pc.rues) };
+  };
+  // « 75015 Paris (15e arrondissement) » ou « 92100 Boulogne-Billancourt »
+  const townOf = (street) => (street.c.startsWith('751') ? `Paris (${street.m[0]})` : street.m[0]);
   const numeric = (n) => parseInt(n, 10) || 0;
   const pointOf = (street, scale, index) => {
     let lat = 0; let lon = 0;
@@ -228,7 +238,7 @@
     const number = street.list[index];
     const name = lang === 'nl' ? street.nl : street.fr;
     const town = lang === 'nl' ? street.m[1] : street.m[0];
-    return { lat, lon, number, street: name, pc: street.pc, label: `${number ? `${number} ` : ''}${name}, ${street.pc} Paris (${town})` };
+    return { lat, lon, number, street: name, pc: street.pc, label: `${number ? `${number} ` : ''}${name}, ${street.pc} ${street.c.startsWith('751') ? `Paris (${town})` : town}` };
   };
 
   // « 29 rue de Rivoli », « 12 bis rue X, 75004 », « rue X 12 » : le numéro peut précéder ou suivre la voie
@@ -239,11 +249,12 @@
     let number = null;
     const isNumber = (w) => /^\d{1,4}(bis|ter|quater|[a-z])?$/i.test(w);
     const clean = (w) => w.replace(/bis$/i, 'B').replace(/ter$/i, 'T').replace(/quater$/i, 'Q').toUpperCase();
-    // Code postal (5 chiffres commençant par 75) n'importe où
+    // Code postal (5 chiffres commençant par 75, 92, 93 ou 94) n'importe où
     let postcode = null;
+    const POSTCODE = /^(75|92|93|94)\d{3}$/;
     const all = [...tokens, ...tail.join(' ').trim().split(/\s+/)].filter(Boolean);
-    all.forEach((w) => { if (/^75\d{3}$/.test(w)) postcode = w; });
-    tokens = tokens.filter((w) => !/^75\d{3}$/.test(w));
+    all.forEach((w) => { if (POSTCODE.test(w)) postcode = w; });
+    tokens = tokens.filter((w) => !POSTCODE.test(w));
     if (tokens.length > 1 && isNumber(tokens[0])) {
       number = clean(tokens.shift());
       if (tokens.length > 1 && REPEAT[tokens[0].toLowerCase()]) number += REPEAT[tokens.shift().toLowerCase()];
@@ -259,7 +270,7 @@
       }
     }
     // Les indices de répétition de la BAN sont en minuscules collées (12bis, 4ter) : on compare sans tenir compte de la casse
-    const town = tail.join(' ').split(/\s+/).filter((w) => w && !/^75\d{3}$/.test(w) && !/^paris$/i.test(w));
+    const town = tail.join(' ').split(/\s+/).filter((w) => w && !POSTCODE.test(w) && !/^paris$/i.test(w));
     return { street: plain(tokens.join(' ')), number, postcode, town: plain(town.join(' ')).join(' ') };
   }
 
@@ -289,7 +300,7 @@
     }
     const top = Math.max(0, ...scored.map((x) => x.best));
     const streets = scored.filter((x) => x.best === top).map((x) => x.entry).slice(0, 30);
-    if (!number) return { results: streets.slice(0, 8).map((entry) => ({ ...resultFor(entry, json.echelle, Math.floor(entry.list.length / 2)), label: `${entry.fr}, ${entry.pc} Paris (${entry.m[0]})`, number: null, street: entry.fr })) };
+    if (!number) return { results: streets.slice(0, 8).map((entry) => ({ ...resultFor(entry, json.echelle, Math.floor(entry.list.length / 2)), label: `${entry.fr}, ${entry.pc} ${townOf(entry)}`, number: null, street: entry.fr })) };
     const norm = (n) => n.toUpperCase().replace(/BIS$/, 'B').replace(/TER$/, 'T').replace(/QUATER$/, 'Q');
     const exact = streets.map((entry) => ({ entry, index: entry.list.findIndex((n) => norm(n) === number) })).filter((x) => x.index >= 0);
     if (exact.length) return { results: exact.map((x) => resultFor(x.entry, json.echelle, x.index)) };
@@ -306,7 +317,7 @@
         const c = pointOf(entry, json.echelle, upper.index);
         const name = lang === 'nl' ? entry.nl : entry.fr;
         estimates.push({ lat: (a[0] + c[0]) / 2, lon: (a[1] + c[1]) / 2, estimated: true, number, street: name, pc: entry.pc,
-          label: `${number} ${name}, ${entry.pc} Paris (${entry.m[0]})` });
+          label: `${number} ${name}, ${entry.pc} ${townOf(entry)}` });
       }
       entry.list.map((n, index) => ({ index, gap: Math.abs(numeric(n) - wanted) + (numeric(n) % 2 === wanted % 2 ? 0 : 0.5) }))
         .sort((x, y) => x.gap - y.gap).slice(0, 3).forEach(({ index, gap }) => near.push({ ...resultFor(entry, json.echelle, index), gap }));

@@ -1,4 +1,4 @@
-// Couche population : population et densité par arrondissement (INSEE, populations légales)
+// Couche population : population et densité par arrondissement ou commune (INSEE, populations légales)
 // getPopulation(code, annee) sert aussi au taux de criminalité par habitant : pour une année sans population publiée,
 // on prend la plus récente qui la précède (2023 pour 2024 et 2025, comme le SSMSI).
 let population;
@@ -76,13 +76,14 @@ let popLayer;
     if (!toggleBox.checked || levelSelect.value !== (sectors ? 'secteurs' : 'quartiers')) return;
     removeQuarters();
     const field = metricSelect.value === 'density' ? 'densite' : 'population';
-    const all = data.features.map((f) => f.properties[field]).filter((v) => v !== null).sort((a, b) => a - b);
+    // Seuils calculés sur le territoire choisi (IRIS de Paris, ou de Paris et de la petite couronne)
+    const all = data.features.filter((f) => inTerritory(f.properties)).map((f) => f.properties[field]).filter((v) => v !== null).sort((a, b) => a - b);
     const limits = Array.from({ length: QUARTER_COLORS.length - 1 }, (_, i) => all[Math.floor(((i + 1) / QUARTER_COLORS.length) * (all.length - 1))]);
     const spill = !sectors && selectedCommune ? quartersOverlapping(selectedCommune) : new Set();
     quarters = L.geoJSON(data, {
       pane: 'quarters',
       // Commune choisie : seuls ses quartiers sont affichés
-      filter: (f) => !selectedCommune || (sectors ? f.properties.commune === selectedCommune : spill.has(f.properties.code)),
+      filter: (f) => inTerritory(f.properties) && (!selectedCommune || (sectors ? f.properties.commune === selectedCommune : spill.has(f.properties.code))),
       style: (f) => ({
         color: '#fff', weight: 0.8, fillOpacity: 0.8,
         fillColor: f.properties[field] === null ? NO_DATA : colorFor(f.properties[field], limits, QUARTER_COLORS),
@@ -143,12 +144,14 @@ let popLayer;
   [toggleBox, levelSelect, metricSelect, yearSelect].forEach((el) => el.addEventListener('change', render));
   onLanguage(() => { if (toggleBox.checked) render(); });
   onSelection(() => { if (toggleBox.checked && levelSelect.value !== 'communes') render(); });
+  // Contour des communes redessiné (petite couronne ajoutée ou retirée), seuils recalculés
+  onTerritory(() => { outlines = null; if (toggleBox.checked) render(); });
 
   // Utilisé par la fiche de commune
   popLayer = {
     quartersShown: () => toggleBox.checked && levelSelect.value !== 'communes',
-    showQuarters(on) {
-      levelSelect.value = 'quartiers';
+    showQuarters(on, level = 'quartiers') {
+      levelSelect.value = level;
       toggleBox.checked = on;
       toggleBox.dispatchEvent(new Event('change'));
     },

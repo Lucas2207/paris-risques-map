@@ -13,7 +13,7 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
   let data;
 
   const UNITS = { rate: 'unitRate', count: 'unitCount', km2: 'unitKm2', vs: 'unitVs' };
-  // Écart à la moyenne de Paris : bleu sous la moyenne, rouge au-dessus, en transparence ; gris : nombre non diffusé
+  // Écart à la moyenne du territoire (Paris, ou Paris et petite couronne) : bleu sous la moyenne, rouge au-dessus, en transparence ; gris : nombre non diffusé
   const NO_DATA = '#d1d5db';
   const DIVERGING = ['#2166ac', '#67a9cf', '#b8d5e8', '#d9d9d9', '#f4b9a0', '#ef8a62', '#b2182b'];
   const VS_LIMITS = [-50, -25, -10, 10, 25, 50];
@@ -78,12 +78,16 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
 
   // Homicides : le SSMSI ne les publie que pour Paris entier (département 75) : une note, pas une couche
   const homicideNote = document.getElementById('homicide-note');
+  // Petite couronne : homicides de chacun des quatre départements
   const writeHomicides = () => {
     const h = data?.paris_homicides;
     if (!h) return;
     const i = data.annees.indexOf(Number(yearSelect.value || data.annees[data.annees.length - 1]));
-    homicideNote.textContent = t('homicideNote').replace('{h}', number(h.homicide[i])).replace('{t}', number(h.tentative_homicide[i])).replace('{y}', data.annees[i]);
+    let text = t('homicideNote').replace('{h}', number(h.homicide[i])).replace('{t}', number(h.tentative_homicide[i])).replace('{y}', data.annees[i]);
+    Object.entries(data.homicides_departements || {}).forEach(([dep, d]) => { text = text.replace(`{p${dep}}`, number(d.homicide[i])); });
+    homicideNote.textContent = text;
   };
+  onTerritory(() => { writeHomicides(); if (toggleBox.checked) render(); });
   yearSelect.addEventListener('change', writeHomicides);
   onLanguage(writeHomicides);
 

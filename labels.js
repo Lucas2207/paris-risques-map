@@ -113,6 +113,7 @@ const quartersReady = getJson('quartiers.geojson').then((data) => { quartersData
   map.on('moveend zoomend', render);
   checkbox('show-hubs').addEventListener('change', render);
   onLanguage(render);
+  onTerritory(render);
   onSelection(render);
   // Les communes sont chargées par app.js : premier affichage dès qu'elles sont là
   const wait = setInterval(() => { if (communes.length) { clearInterval(wait); render(); } }, 100);

@@ -58,7 +58,8 @@
     const rows = population.annees.map((y) => `<tr><td>${y}</td><td>${number(getPopulation(p.NISCODE, y))}</td>`
       + `<td>${number(Math.round(getPopulation(p.NISCODE, y) / (p.AREA / 1e6)))}</td></tr>`).join('');
     return `<table class="series"><tr><th>${t('jan1')}</th><th>${t('inhabitants')}</th><th>${t('densityUnit')}</th></tr>${rows}</table>`
-      + `<label><input type="checkbox" data-setting="quarters"${popLayer?.quartersShown() ? ' checked' : ''}> ${t('showQuarters')}</label>`
+      // Petite couronne : pas de quartiers administratifs, les IRIS les remplacent
+      + `<label><input type="checkbox" data-setting="quarters"${popLayer?.quartersShown() ? ' checked' : ''}> ${t(current()?.properties.TERR === 'pc' ? 'showSectors' : 'showQuarters')}</label>`
       + `<p class="note">${t('srcPop')}</p>`;
   }
 
@@ -75,9 +76,8 @@
       + (on ? `${select('air-pollutant')}<p class="note">${t(`airInfo_${document.getElementById('air-pollutant').value}`)}</p>${select('air-year')}${select('air-detail')}${select('air-threshold')}` : '');
   }
 
-  const waterSection = (p) => `<p class="note">${t('addressWaterText')}</p>`
-    + `<p class="note">${t('addressWaterHint')} : <b>Paris (75)</b> · <b>${POSTCODES[p.NISCODE] || ''}</b></p>`
-    + waterLinksHtml()
+  const waterSection = (p) => waterTextHtml(p.DEP || '75', postcodesOf(p))
+    + waterLinksHtml(p.DEP || '75')
     + pfasHtml();
 
   function render() {
@@ -141,7 +141,7 @@
       select.dispatchEvent(new Event('change'));
     } else if (setting === 'fact') {
       factFilter = e.target.value;
-    } else if (setting === 'quarters') popLayer.showQuarters(e.target.checked);
+    } else if (setting === 'quarters') popLayer.showQuarters(e.target.checked, current()?.properties.TERR === 'pc' ? 'secteurs' : 'quartiers');
     render();
   });
   // La fiche suit les réglages faits dans l'encart des couches

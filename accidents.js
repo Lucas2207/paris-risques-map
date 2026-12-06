@@ -19,7 +19,8 @@
     const severity = Number(severitySelect.value);
     const users = Number(usersSelect.value);
     const year = Number(yearSelect.value);
-    return points.filter((p) => (!year || p[2] === year) && p[3] <= severity && (!users || (p[4] & users)));
+    // p[5] : 0 = Paris, 1 = petite couronne (affichée seulement si la case est cochée)
+    return points.filter((p) => (petiteCouronne || !p[5]) && (!year || p[2] === year) && p[3] <= severity && (!users || (p[4] & users)));
   }
   function fillYears() {
     const first = 2017;
@@ -102,6 +103,7 @@
   [severitySelect, usersSelect, yearSelect].forEach((el) => el.addEventListener('change', render));
   refreshTexts();
   onLanguage(refreshTexts);
+  onTerritory(() => { if (toggleBox.checked) render(); });
 
   // Accidents dans un rayon donné autour d'un point (fenêtre d'adresse)
   window.accidentsApi = {

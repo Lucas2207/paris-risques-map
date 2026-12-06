@@ -182,7 +182,7 @@
   }
 
   async function open() {
-    await Promise.all([populationReady, crimeReady, quartersReady, regionReady]).then(([, , , region]) => { outline = region; });
+    await Promise.all([populationReady, crimeReady, quartersReady, regionReady]).then(([, , , region]) => { outline = regionFeature(region); });
     ready = true;
     // Départ : l'indicateur affiché sur la grande carte, sinon la densité
     const active = crimeLayer.active();

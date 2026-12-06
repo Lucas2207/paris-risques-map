@@ -22,7 +22,13 @@ const HOVER_STYLE = { weight: 3, fillOpacity: 0.18 };
 const checkbox = (id) => document.getElementById(id);
 // Remplaçable par une couche thématique (voir population.js et criminalite.js)
 let styleFor = () => COMMUNE_STYLE;
+// allCommunes : les 142 (20 arrondissements + 122 communes de petite couronne) ; communes : celles du territoire choisi
+// (Paris seul, ou Paris et petite couronne) — toutes les moyennes et listes de la carte se calculent sur communes
+const allCommunes = [];
 const communes = [];
+const inTerritory = (p) => petiteCouronne || (p.TERR || p.terr || 'paris') !== 'pc';
+const territoryListeners = [];
+const onTerritory = (listener) => territoryListeners.push(listener);
 let communesLayer;
 let regionBounds;
 let regionOutline;
@@ -107,7 +113,8 @@ function quartersOverlapping(niscode) {
 function policeHtml(zoneCode) {
   const zone = contacts?.zones[zoneCode];
   if (!zone) return `${t('policeZone')} ${zoneCode}`;
-  return `${zone.nom[lang]}<br>${zone.adresse}<br>${t('phone')} : <a href="tel:${zone.telephone}">${zone.telephone}</a> <small>(${t('phoneNote')})</small><br>`
+  const note = zone.telephone === '3430' ? ` <small>(${t('phoneNote')})</small>` : '';
+  return `${zone.nom[lang]}<br>${zone.adresse}<br>${t('phone')} : <a href="tel:${zone.telephone.replace(/\s/g, '')}">${zone.telephone}</a>${note}<br>`
     + `${t('emergency')} : <a href="tel:${contacts.urgence}">${contacts.urgence}</a> · <a href="tel:${contacts.urgence_eu}">${contacts.urgence_eu}</a>`;
 }
 
@@ -133,30 +140,79 @@ function refreshCommunes() {
   if (communesLayer) communesLayer.setStyle((feature) => styleFor(feature));
 }
 
+// Départements, pour regrouper les communes dans le menu
+const DEPARTMENTS = { 75: 'Paris', 92: 'Hauts-de-Seine', 93: 'Seine-Saint-Denis', 94: 'Val-de-Marne' };
 function refreshNames() {
-  communes.sort((a, b) => communeName(a.properties).localeCompare(communeName(b.properties), lang, { numeric: true }));
+  // Paris d'abord (arrondissements dans l'ordre), puis les communes de chaque département par ordre alphabétique
+  communes.sort((a, b) => (a.properties.DEP || '75').localeCompare(b.properties.DEP || '75')
+    || communeName(a.properties).localeCompare(communeName(b.properties), lang, { numeric: true }));
   // Menu déroulant des communes (la recherche par nom reste disponible dessous)
   const select = document.getElementById('commune-select');
+  const option = (c) => `<option value="${c.properties.NISCODE}">${communeName(c.properties)}</option>`;
   select.innerHTML = `<option value="">${t('chooseCommune')}</option>`
-    + communes.map((c) => `<option value="${c.properties.NISCODE}">${communeName(c.properties)}</option>`).join('');
+    + (petiteCouronne
+      ? Object.entries(DEPARTMENTS).map(([dep, name]) => `<optgroup label="${name} (${dep})">${communes.filter((c) => (c.properties.DEP || '75') === dep).map(option).join('')}</optgroup>`).join('')
+      : communes.map(option).join(''));
   select.value = selectedCommune || '';
   const list = document.getElementById('communes-list');
+  list.innerHTML = '';
   communes.forEach((c) => {
     c.button.textContent = communeName(c.properties);
     list.appendChild(c.button.parentElement);
   });
 }
 
+// Case « Petite couronne » : change la liste active, les contours, puis prévient les couches (onTerritory)
+function applyTerritory() {
+  communes.length = 0;
+  allCommunes.forEach((c) => {
+    const on = inTerritory(c.properties);
+    if (on) communes.push(c);
+    if (communesLayer) (on ? communesLayer.addLayer(c.layer) : communesLayer.removeLayer(c.layer));
+  });
+  refreshNames();
+  refreshPolice();
+}
+function setTerritory(on) {
+  if (on === petiteCouronne) return;
+  petiteCouronne = on;
+  window.localStorage.setItem('pc', on ? '1' : '0');
+  const url = new URL(window.location.href);
+  if (on) url.searchParams.set('pc', '1'); else url.searchParams.delete('pc');
+  window.history.replaceState(null, '', url);
+  regionCache = null;
+  map.closePopup();
+  applyTerritory();
+  translatePage();
+  regionReady.then(drawRegion).catch(console.error);
+  if (selectedCommune && !communes.some((c) => c.properties.NISCODE === selectedCommune)) selectCommune(null);
+  territoryListeners.forEach((listener) => listener());
+  regionReady.then(() => { if (!selectedCommune) map.fitBounds(regionBounds, framing()); });
+}
+checkbox('show-pc').checked = petiteCouronne;
+checkbox('show-pc').addEventListener('change', (e) => setTerritory(e.target.checked));
+if (petiteCouronne) translatePage();
+
 // Contour de la région + voile sur l'extérieur
 const WORLD = [[-85, -180], [85, -180], [85, 180], [-85, 180]];
 const outerRings = (geometry) => (geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates])
   .map((p) => p[0].map(([lon, lat]) => [lat, lon]));
 
-regionReady.then((region) => {
-  regionOutline = L.geoJSON(region, { pane: 'boundaries', interactive: false, style: { color: '#1f2a37', weight: 3, fill: false } }).addTo(map);
+// Territoire affiché : contour et voile de Paris, ou de Paris et la petite couronne (la limite de Paris reste tracée)
+let regionMask;
+let parisLine;
+const regionFeature = (region) => region.features.find((f) => f.properties.TERR === (petiteCouronne ? 'pc' : 'paris'));
+function drawRegion(region) {
+  [regionOutline, regionMask, parisLine].forEach((layer) => { if (layer) map.removeLayer(layer); });
+  const feature = regionFeature(region);
+  regionOutline = L.geoJSON(feature, { pane: 'boundaries', interactive: false, style: { color: '#1f2a37', weight: 3, fill: false } }).addTo(map);
   regionBounds = regionOutline.getBounds();
-  L.polygon([WORLD, ...outerRings(region.features[0].geometry)],
+  regionMask = L.polygon([WORLD, ...outerRings(feature.geometry)],
     { pane: 'mask', stroke: false, fillColor: '#6b7280', fillOpacity: 0.28, interactive: false }).addTo(map);
+  parisLine = petiteCouronne ? L.geoJSON(region.features[0], { pane: 'boundaries', interactive: false, style: { color: '#1f2a37', weight: 2.4, fill: false } }).addTo(map) : null;
+}
+regionReady.then((region) => {
+  drawRegion(region);
   map.fitBounds(regionBounds, framing());
 }).catch(console.error);
 
@@ -173,10 +229,10 @@ getJson('communes.geojson').then((data) => {
       button.addEventListener('click', () => selectCommune(p.NISCODE));
       const item = document.createElement('li');
       item.appendChild(button);
-      communes.push({ properties: p, layer, button });
+      allCommunes.push({ properties: p, layer, button });
     },
   }).addTo(map);
-  refreshNames();
+  applyTerritory();
 }).catch((error) => {
   console.error(error);
   document.getElementById('communes-list').textContent = t('loadError');
@@ -185,13 +241,21 @@ getJson('communes.geojson').then((data) => {
 // Une couleur par commissariat central (16) ; deux zones voisines n'ont jamais la même couleur (coloriage calculé sur les limites)
 const POLICE_COLORS = { centre: '#e69f00', '5-6': '#56b4e9', 7: '#009e73', 8: '#56b4e9', 9: '#009e73', 10: '#56b4e9', 11: '#009e73', 12: '#cc79a7',
   13: '#e69f00', 14: '#009e73', 15: '#e69f00', 16: '#cc79a7', 17: '#0072b2', 18: '#e69f00', 19: '#cc79a7', 20: '#e69f00' };
-const policeColor = (code) => POLICE_COLORS[code] || '#c0392b';
+// Petite couronne (63 commissariats) : couleur tirée du nom, dans la même palette
+const PALETTE = ['#e69f00', '#56b4e9', '#009e73', '#cc79a7', '#0072b2', '#d55e00', '#f0e442'];
+const policeColor = (code) => POLICE_COLORS[code] || PALETTE[[...String(code)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7) % PALETTE.length];
 const policeLayer = L.geoJSON(null, {
   pane: 'boundaries',
   onEachFeature: (feature, layer) => layer.bindTooltip(() => contacts?.zones[feature.properties.POLICEZONE]?.nom[lang] || '', { sticky: true }),
   style: (feature) => ({ color: policeColor(feature.properties.POLICEZONE), weight: 3, fillColor: policeColor(feature.properties.POLICEZONE), fillOpacity: 0.3 }),
 });
-getJson('zones_police.geojson').then((data) => policeLayer.addData(data)).catch(console.error);
+let policeData;
+function refreshPolice() {
+  if (!policeData) return;
+  policeLayer.clearLayers();
+  policeLayer.addData({ ...policeData, features: policeData.features.filter((f) => inTerritory(f.properties)) });
+}
+getJson('zones_police.geojson').then((data) => { policeData = data; refreshPolice(); }).catch(console.error);
 
 const toggle = (layer, on) => { if (layer) (on ? layer.addTo(map) : map.removeLayer(layer)); };
 checkbox('show-communes').addEventListener('change', (e) => toggle(communesLayer, e.target.checked));
@@ -202,7 +266,8 @@ const normalize = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLow
 document.getElementById('search').addEventListener('input', (e) => {
   const query = normalize(e.target.value);
   communes.forEach((c) => {
-    const names = `${c.properties.NAMEFRE} ${c.properties.NAMEEN} ${c.properties.NOMOFF} ${c.properties.NUM} 750${String(c.properties.NUM).padStart(2, '0')}`;
+    const p = c.properties;
+    const names = p.NUM ? `${p.NAMEFRE} ${p.NAMEEN} ${p.NOMOFF} ${p.NUM} 750${String(p.NUM).padStart(2, '0')}` : `${p.NAMEFRE} ${(p.CP || []).join(' ')}`;
     c.button.parentElement.hidden = !normalize(names).includes(query);
   });
 });
@@ -212,7 +277,7 @@ const riskLayers = [];
 
 onLanguage(() => { map.closePopup(); refreshNames(); });
 
-// Moyennes de Paris (total des 20 arrondissements ÷ population ou superficie), pour situer une zone par rapport à Paris
+// Moyennes du territoire choisi (Paris, ou Paris et petite couronne : total des communes ÷ population ou superficie)
 let regionCache;
 function regionFigures() {
   if (regionCache) return regionCache;
@@ -246,7 +311,12 @@ const WATER_LINKS = {
   eauDeParis: 'https://www.eaudeparis.fr/la-qualite-de-leau',
 };
 const pfasHtml = () => `<p class="sub">${t('pfasTitle')}</p><p class="note">${t('pfasText')}</p>`;
-const waterLinksHtml = () => `<p><a class="action link" href="${WATER_LINKS.sante}" target="_blank" rel="noopener">${t('addressWaterLink')}</a></p>`
-  + `<p><a class="action link" href="${WATER_LINKS.eauDeParis}" target="_blank" rel="noopener">${t('addressWaterLink2')}</a></p>`;
+// dep : département de la commune (le lien d'Eau de Paris ne vaut que pour Paris) ; absent : texte général
+const waterLinksHtml = (dep) => `<p><a class="action link" href="${WATER_LINKS.sante}" target="_blank" rel="noopener">${t('addressWaterLink')}</a></p>`
+  + (!dep || dep === '75' ? `<p><a class="action link" href="${WATER_LINKS.eauDeParis}" target="_blank" rel="noopener">${t('addressWaterLink2')}</a></p>` : '');
+// Texte et indication pour l'outil du ministère (département · commune) selon le département
+const waterTextHtml = (dep, postcodes) => `<p class="note">${dep && dep !== '75' ? t('addressWaterTextOut') : STRINGS.addressWaterText[LANGS.indexOf(lang)]}</p>`
+  + `<p class="note">${t('addressWaterHint')} : <b>${DEPARTMENTS[dep]} (${dep})</b> · <b>${postcodes}</b></p>`;
 // Codes postaux : 75001 à 75020, plus 75116 pour une partie du 16e
 const POSTCODES = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(75101 + i), `750${String(i + 1).padStart(2, '0')}${i === 15 ? ', 75116' : ''}`]));
+const postcodesOf = (p) => POSTCODES[p.NISCODE] || (p.CP || []).join(', ');

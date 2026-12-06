@@ -30,15 +30,23 @@ let transportLegend = () => [];
   const lineLabel = (p) => `${t(`mode_${p.mode}`)} ${p.code}`;
 
   const stopName = (names) => names[lang] || names.fr;
-  // Fenêtre d'un arrêt : toutes ses lignes, chacune cliquable pour l'afficher seule
+  // Fenêtre d'un arrêt : toutes les lignes de la station (arrêts de même nom à moins de 250 m : quais du métro, du RER, arrêts de bus),
+  // rangées par mode ; chacune est cliquable pour l'afficher seule
+  const MODE_ORDER = ['Metro', 'RER', 'Train', 'Tram', 'Funicular', 'Bus'];
+  const naturalCode = (a, b) => a.localeCompare(b, 'fr', { numeric: true });
   function stopPopup(operator, p, byCode) {
-    const chips = p.lines.map((code) => {
+    const chip = (code) => {
       const info = byCode.get(code);
       const color = info ? (info.color || NETWORKS[networkOf(operator, info.mode)].color) : '#555';
       const title = info ? `${lineLabel(info)}${info.titre ? ` – ${info.titre}` : ''}` : '';
       return `<button type="button" class="line-chip" data-line="${operator}|${code}" style="border-color:${color};color:${color}" title="${title}">${info ? info.code : code}</button>`;
-    }).join(' ');
-    return `<b>${stopName(p.names)}</b><br>${t('linesAtStop')} :<br><div class="chips">${chips}</div>`
+    };
+    const codes = p.station || p.lines;
+    const rows = MODE_ORDER.map((mode) => {
+      const list = codes.filter((code) => byCode.get(code)?.mode === mode).sort((a, b) => naturalCode(byCode.get(a).code, byCode.get(b).code));
+      return list.length ? `<div class="stop-mode"><small>${t(`mode_${mode}`)}</small><div class="chips">${list.map(chip).join(' ')}</div></div>` : '';
+    }).join('');
+    return `<b>${stopName(p.names)}</b><br>${t('linesAtStop')} :${rows}`
       + `<small>${t('clickLineHint')}</small>`;
   }
 

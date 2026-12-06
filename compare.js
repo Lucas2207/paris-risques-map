@@ -24,7 +24,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
   // ---- Territoires -------------------------------------------------------------------------
   const communeTerritory = ({ properties: p, layer }) => ({
     id: `c:${p.NISCODE}`, type: 'commune', code: p.NISCODE, name: () => communeName(p), feature: () => layer.feature,
-    searchNames: [p.NAMEFRE, p.NAMEEN, p.NOMOFF, String(p.NUM)],
+    searchNames: [p.NAMEFRE, p.NAMEEN, p.NOMOFF, ...(p.NUM ? [String(p.NUM)] : p.CP || [])],
     area: p.AREA / 1e6,
     popAt: (year) => (population.annees.includes(year) ? getPopulation(p.NISCODE, year) : null),
     // Taux : population la plus récente publiée (2023 pour 2024 et 2025, comme le SSMSI)
@@ -48,7 +48,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     };
   };
   const regionTerritory = () => ({
-    id: 'r', type: 'region', name: () => t('regionWhole'), searchNames: [t('regionWhole'), 'Paris', 'Ville de Paris', 'City of Paris'],
+    id: 'r', type: 'region', name: () => t('regionWhole'), searchNames: [t('regionWhole'), 'Paris', 'Ville de Paris', 'City of Paris', ...(petiteCouronne ? ['petite couronne', 'inner suburbs'] : [])],
     area: communes.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0),
     popAt: (year) => (population.annees.includes(year) ? communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0) : null),
     ratePopAt: (year) => communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0),
@@ -58,7 +58,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
   const territoriesOf = (type) => {
     if (type === 'commune') return communes.map(communeTerritory);
     if (type === 'quarter') return (quartersData?.features || []).map(quarterTerritory);
-    if (type === 'sector') return (sectorsData?.features || []).map(sectorTerritory);
+    if (type === 'sector') return (sectorsData?.features || []).filter((f) => inTerritory(f.properties)).map(sectorTerritory);
     return [regionTerritory()];
   };
   const find = (id) => territoriesOf(typeOf(id)).find((x) => x.id === id);
@@ -450,5 +450,11 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
   window.addEventListener('resize', () => maps.forEach((m) => m.invalidateSize()));
 
   onLanguage(() => { if (!side.hidden) buildSide(); render(); });
+  // Petite couronne retirée : ses communes et IRIS quittent la comparaison ; les totaux « ensemble » changent de territoire
+  onTerritory(() => {
+    state.chosen = state.chosen.filter((id) => typeOf(id) === 'region' || typeOf(id) === 'quarter' || find(id));
+    if (!side.hidden) buildSide();
+    render();
+  });
   Promise.all([crimeReady, quartersReady, populationReady]).then(() => render()).catch(console.error);
 })();

@@ -207,6 +207,8 @@ body.split-mode #layers, body.split-mode #commune-card, body.split-mode #compare
 
 /* Arrêts : lignes cliquables */
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; max-width: 230px; }
+.stop-mode { margin-top: 6px; }
+.stop-mode > small { color: var(--muted, #6b7280); text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
 .line-chip { min-width: 30px; padding: 2px 6px; border: 2px solid; border-radius: 12px; background: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; }
 :root[data-theme="dark"] .line-chip { background: #1e1e25; }
 .map-label.quarter .label-inner, .map-label.natural .label-inner { pointer-events: auto; cursor: pointer; }

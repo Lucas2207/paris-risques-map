@@ -38,6 +38,7 @@ const mapLegend = (() => {
     const quarters = checkbox('show-pop').checked && document.getElementById('pop-level').value === 'quartiers';
     box.innerHTML = `<button type="button" class="legend-toggle" aria-expanded="${!folded}">${t('legend')} <span>${folded ? '▸' : '▾'}</span></button>`
       + (folded ? '' : row('line-region', 'legendRegion')
+        + (petiteCouronne ? row('line-region', 'legendParis') : '')
         + (checkbox('show-communes').checked ? row('line-commune', 'legendCommune') : '')
         + (quarters ? row('line-quarter', 'legendQuarter') : '')
         // Les couleurs se répètent (zones non voisines) : une ligne suffit, chaque zone porte le nom de son commissariat au survol
@@ -100,3 +101,6 @@ const mapLegend = (() => {
     });
   });
 })();
+
+// Petite couronne cochée ou décochée : lignes de la légende de base
+onTerritory(() => mapLegend.refresh());

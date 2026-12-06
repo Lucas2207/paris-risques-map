@@ -11,7 +11,12 @@
   const summaryBox = document.getElementById('air-summary');
   let token = 0; // invalide un affichage asynchrone devenu obsolète
   // Échelle de la rue (Airparif, 12,5 m) : Paris, NO₂ / PM10 / PM2,5, 2020-2025 (voir scripts/build_air.py)
-  const STREET = { pollutants: ['no2', 'pm10', 'pm25'], years: [2025, 2024, 2023, 2022, 2021, 2020], bbox: [[48.806, 2.216], [48.909, 2.479]] };
+  // Images « rue » : Paris seul, ou Paris et petite couronne (atmostreet_pc, voir scripts/build_air.py) selon la case des Limites
+  const STREET = {
+    pollutants: ['no2', 'pm10', 'pm25'], years: [2025, 2024, 2023, 2022, 2021, 2020],
+    get bbox() { return petiteCouronne ? [[48.687, 2.145], [49.013, 2.616]] : [[48.806, 2.216], [48.909, 2.479]]; },
+    get dir() { return petiteCouronne ? 'atmostreet_pc' : 'atmostreet'; },
+  };
   let streetPixels; // { key, ctx, width, height } image courante lue pour l'infobulle
   let GRID_BOUNDS; // emprise de la grille de 1 km, calculée au chargement
   const COLORS = ['#fff7bc', '#fec44f', '#fe9929', '#d95f0e', '#993404'];
@@ -193,7 +198,7 @@
     if (street()) {
       streetPixels = null;
       summaryBox.innerHTML = '';
-      const url = `${DATA}atmostreet/${pollutant()}_${yearSelect.value}.png`;
+      const url = `${DATA}${STREET.dir}/${pollutant()}_${yearSelect.value}.png`;
       if (thr() === null) layer = L.imageOverlay(url, STREET.bbox, { pane: 'air', interactive: false }).addTo(map);
       readStreet(url, myToken);
       map.on('mousemove', onMoveStreet);
@@ -241,4 +246,5 @@
   pollutantSelect.addEventListener('change', showInfo);
   showInfo();
   onLanguage(() => { showInfo(); if (toggleBox.checked && data) render().catch(console.error); });
+  onTerritory(() => { if (toggleBox.checked && data) render().catch(console.error); });
 })();
