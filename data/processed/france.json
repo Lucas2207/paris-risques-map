@@ -1,0 +1,63 @@
+{
+ "population": {
+  "valeur": 69100000,
+  "date": "2026-01-01",
+  "source": "Insee, bilan démographique 2025 (France entière, estimation)",
+  "url": "https://www.insee.fr/fr/statistiques/8719824",
+  "verifie": true,
+  "remarque": "66,8 millions en France métropolitaine, 2,3 millions dans les départements d’outre-mer."
+ },
+ "superficie": {
+  "valeur": 632734,
+  "unite": "km²",
+  "date": "",
+  "source": "Insee (France métropolitaine et DROM)",
+  "url": "https://www.insee.fr/fr/statistiques/2011101?geo=FE-1",
+  "verifie": false
+ },
+ "pib": {
+  "valeur": 2991.1,
+  "unite": "milliards €",
+  "date": "2025",
+  "source": "Insee, comptes nationaux annuels 2025 (base 2020)",
+  "url": "https://insee.fr/fr/statistiques/8988793?sommaire=8988934",
+  "verifie": true
+ },
+ "routes": {
+  "total_km": 1098240,
+  "autoroutes_km": 11752,
+  "date": "2024",
+  "source": "SDES, Bilan annuel des transports en 2024 (autoroutes concédées 9 211 km et non concédées 2 541 km) ; total : France métropolitaine (Insee-SDES)",
+  "url": "https://www.statistiques.developpement-durable.gouv.fr/bilan-annuel-des-transports-en-2024?rubrique=55",
+  "verifie": false
+ },
+ "rail": {
+  "lignes_km": 28000,
+  "lgv_km": 2700,
+  "date": "2025",
+  "source": "SNCF Réseau, rapport semestriel 2025",
+  "url": "https://www.groupe-sncf.com/en/group/about-us/companies/sncf-reseau",
+  "verifie": false
+ },
+ "air": {
+  "passagers_millions": 210.5,
+  "date_passagers": "2025",
+  "source": "Union des aéroports français (UAF), d’après la presse",
+  "url": "https://www.banquedesterritoires.fr/les-aeroports-francais-ont-subi-un-decrochage-en-2025",
+  "verifie": false,
+  "carte": {
+   "aérodrome": 290,
+   "civil": 122,
+   "militaire": 29
+  }
+ },
+ "ports": {
+  "carte": {
+   "maritime": 4,
+   "intérieur": 4
+  },
+  "source": "OpenStreetMap (Nominatim), points repères",
+  "url": "https://www.openstreetmap.org/copyright",
+  "verifie": true
+ }
+}
