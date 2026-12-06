@@ -299,21 +299,44 @@ const riskLayers = [];
 
 onLanguage(() => { map.closePopup(); refreshNames(); });
 
-// Moyennes du territoire choisi (Paris, ou Paris et petite couronne : total des communes ÷ population ou superficie)
+// Moyennes de référence (Paris, ou Paris et petite couronne : total des communes ÷ population ou superficie)
+const refCommunes = () => (avgPc() ? communes : communes.filter((c) => c.properties.DEP === '75'));
+const averageListeners = [];
+const onAverage = (listener) => averageListeners.push(listener);
+function setAverage(pc) {
+  averagePc = pc;
+  window.localStorage.setItem('avg', pc ? 'pc' : 'paris');
+  regionCache = null;
+  map.closePopup();
+  document.querySelectorAll('select[data-average]').forEach((el) => { el.value = pc ? 'pc' : 'paris'; });
+  translatePage();
+  averageListeners.forEach((listener) => listener());
+}
+// Choix de la moyenne : seulement quand la petite couronne est cochée
+const averageSelectHtml = () => (petiteCouronne
+  ? `<label class="avg-choice">${t('averageRef')} <select data-average><option value="paris"${avgPc() ? '' : ' selected'}>${t('averageParis')}</option>`
+    + `<option value="pc"${avgPc() ? ' selected' : ''}>${t('averagePc')}</option></select></label>` : '');
+document.addEventListener('change', (e) => { if (e.target.matches('select[data-average]')) setAverage(e.target.value === 'pc'); });
+const refreshAverageBox = () => { document.getElementById('average-box').innerHTML = averageSelectHtml(); };
+refreshAverageBox();
+onTerritory(refreshAverageBox);
+onLanguage(refreshAverageBox);
+
 let regionCache;
 function regionFigures() {
   if (regionCache) return regionCache;
   if (!population || !crimeData || !communes.length) return null;
+  const ref = refCommunes();
   const popYear = population.annees[population.annees.length - 1];
-  const people = communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, popYear), 0);
-  const area = communes.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0);
+  const people = ref.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, popYear), 0);
+  const area = ref.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0);
   const i = crimeData.annees.length - 1;
   const crimeYear = crimeData.annees[i];
   const rate = {};
   // Population la plus récente disponible pour l'année des faits (2023 pour 2024 et 2025, comme le SSMSI)
-  const residents = communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, crimeYear), 0);
+  const residents = ref.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, crimeYear), 0);
   Object.keys(crimeData.indicateurs).forEach((key) => {
-    rate[key] = (communes.reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][key][i] || 0), 0) / residents) * 1000;
+    rate[key] = (ref.reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][key][i] || 0), 0) / residents) * 1000;
   });
   regionCache = { density: people / area, rate, crimeYear, crimeIndex: i };
   return regionCache;
@@ -352,8 +375,8 @@ const stopsOf = (kind, code) => {
   const v = stopStats?.[kind]?.[code];
   return v ? Object.fromEntries(STOP_KEYS.map((k, i) => [k, v[i]])) : null;
 };
-const regionStops = () => stopsOf('ensembles', petiteCouronne ? 'pc' : 'paris');
-const regionArea = () => communes.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0);
+const regionStops = () => stopsOf('ensembles', avgPc() ? 'pc' : 'paris');
+const regionArea = () => refCommunes().reduce((sum, c) => sum + c.properties.AREA / 1e6, 0);
 // Tableaux complets (CSV) : publiés avec le site, dans analyses/
 const analysesUrl = (file) => `${DATA.replace('data/processed/', '')}analyses/${file}`;
 // Fiche : arrêts par mode, densité au km² comparée à l'ensemble du territoire

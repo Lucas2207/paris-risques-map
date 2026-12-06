@@ -21,8 +21,9 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
   const regionRate = (yearIndex) => {
     const key = indicatorSelect.value;
     const year = data.annees[yearIndex];
-    const total = communes.reduce((sum, c) => sum + (data.communes[c.properties.NISCODE][key][yearIndex] || 0), 0);
-    return (total / communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0)) * 1000;
+    const ref = refCommunes();
+    const total = ref.reduce((sum, c) => sum + (data.communes[c.properties.NISCODE][key][yearIndex] || 0), 0);
+    return (total / ref.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0)) * 1000;
   };
   const format = (v) => number(v, v < 1 ? 2 : v < 10 ? 1 : 0);
   const label = () => t(`ind_${indicatorSelect.value}`);
@@ -88,6 +89,7 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
     homicideNote.textContent = text;
   };
   onTerritory(() => { writeHomicides(); if (toggleBox.checked) render(); });
+  onAverage(() => { if (toggleBox.checked) render(); });
   yearSelect.addEventListener('change', writeHomicides);
   onLanguage(writeHomicides);
 

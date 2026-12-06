@@ -91,6 +91,7 @@
     const scroll = card.scrollTop;
     card.innerHTML = `<header class="box-head"><h2>${communeName(p)}</h2>`
       + `<button type="button" class="fold" data-close aria-label="${t('close')}">×</button></header>`
+      + averageSelectHtml()
       + '<dl class="facts">'
       + (residents ? `<dt>${t('inhabitants')} (${latest})</dt><dd>${number(residents)}</dd>`
         + `<dt>${t('density')}</dt><dd>${number(Math.round(residents / (p.AREA / 1e6)))}<br>${vsRegion(residents / (p.AREA / 1e6), regionFigures()?.density)}</dd>` : '')
@@ -156,6 +157,7 @@
   onLanguage(render);
   // Moyenne du territoire (densité d'arrêts) : change avec la case Petite couronne
   onTerritory(render);
+  onAverage(render);
   Promise.all([crimeReady, populationReady, contactsReady]).then(render).catch(console.error);
   stopsReady.then(render);
 })();

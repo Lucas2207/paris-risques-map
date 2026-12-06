@@ -486,7 +486,10 @@ const STRINGS = {
   ind_usage_stupefiants: ["Usage de stupéfiants (mis en cause)", "Drug use (persons implicated)"],
   // Petite couronne (case de la section Limites) : la variante « _pc » d'un texte remplace l'original quand elle est cochée
   petiteCouronne: ["Petite couronne (Hauts-de-Seine, Seine-Saint-Denis, Val-de-Marne)", "Inner suburbs (Hauts-de-Seine, Seine-Saint-Denis, Val-de-Marne)"],
-  petiteCouronneNote: ["Ajoute les 122 communes des trois départements autour de Paris à toutes les couches ; les moyennes deviennent celles de Paris et de la petite couronne.", "Adds the 122 municipalities of the three départements around Paris to every layer; averages become those of Paris and the inner suburbs."],
+  petiteCouronneNote: ["Ajoute les 122 communes des trois départements autour de Paris à toutes les couches. Les écarts se calculent par rapport à la moyenne choisie ci-dessous (aussi dans les fiches et le comparateur).", "Adds the 122 municipalities of the three départements around Paris to every layer. Gaps are measured against the average chosen below (also in the cards and the comparison)."],
+  averageRef: ["Moyenne de référence", "Reference average"],
+  averageParis: ["Paris", "Paris"],
+  averagePc: ["Paris + petite couronne", "Paris + inner suburbs"],
   subtitle_pc: ["Paris (20 arrondissements) et petite couronne (122 communes)", "Paris (20 arrondissements) and inner suburbs (122 municipalities)"],
   communes_pc: ["Arrondissements et communes", "Arrondissements and municipalities"],
   chooseCommune_pc: ["Choisir un arrondissement ou une commune…", "Choose an arrondissement or a municipality…"],
@@ -524,8 +527,12 @@ const languageListeners = [];
 // Petite couronne : choix gardé dans l'adresse (?pc=1) et dans le navigateur, comme la langue
 const pcRequested = new URLSearchParams(window.location.search).get('pc');
 let petiteCouronne = pcRequested !== null ? pcRequested === '1' : window.localStorage.getItem('pc') === '1';
+// Moyenne de référence (petite couronne cochée) : Paris + petite couronne, ou Paris seul
+let averagePc = window.localStorage.getItem('avg') !== 'paris';
+const avgPc = () => petiteCouronne && averagePc;
+const AVERAGE_KEYS = new Set(['regionAvg', 'regionAvgNote', 'regionColumn', 'regionWhole', 'vsOption', 'unitVs', 'summaryVsRegion']);
 const t = (key) => {
-  const k = petiteCouronne && STRINGS[`${key}_pc`] ? `${key}_pc` : key;
+  const k = (AVERAGE_KEYS.has(key) ? avgPc() : petiteCouronne) && STRINGS[`${key}_pc`] ? `${key}_pc` : key;
   return STRINGS[k] ? STRINGS[k][LANGS.indexOf(lang)] : key;
 };
 const onLanguage = (listener) => languageListeners.push(listener);

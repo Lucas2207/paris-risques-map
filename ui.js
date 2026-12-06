@@ -16,8 +16,10 @@
 
   const fold = document.getElementById('layers-fold');
   const body = document.getElementById('layers-body');
+  const quick = document.getElementById('layers-quick');
   function setFolded(folded) {
     body.hidden = folded;
+    quick.hidden = folded;
     fold.textContent = folded ? '▸' : '▾';
     fold.setAttribute('aria-expanded', String(!folded));
   }

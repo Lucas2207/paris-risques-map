@@ -49,12 +49,12 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     };
   };
   const regionTerritory = () => ({
-    id: 'r', type: 'region', name: () => t('regionWhole'), searchNames: [t('regionWhole'), 'Paris', 'Ville de Paris', 'City of Paris', ...(petiteCouronne ? ['petite couronne', 'inner suburbs'] : [])],
-    area: communes.reduce((sum, c) => sum + c.properties.AREA / 1e6, 0),
-    popAt: (year) => (population.annees.includes(year) ? communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0) : null),
-    ratePopAt: (year) => communes.reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0),
+    id: 'r', type: 'region', name: () => t('regionWhole'), searchNames: [t('regionWhole'), 'Paris', 'Ville de Paris', 'City of Paris', ...(avgPc() ? ['petite couronne', 'inner suburbs'] : [])],
+    area: refCommunes().reduce((sum, c) => sum + c.properties.AREA / 1e6, 0),
+    popAt: (year) => (population.annees.includes(year) ? refCommunes().reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0) : null),
+    ratePopAt: (year) => refCommunes().reduce((sum, c) => sum + getPopulation(c.properties.NISCODE, year), 0),
     crimeAt: (indicator, year) => (crimeData.annees.includes(year)
-      ? communes.reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][indicator][crimeData.annees.indexOf(year)] || 0), 0) : null),
+      ? refCommunes().reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][indicator][crimeData.annees.indexOf(year)] || 0), 0) : null),
     // Ensemble : chaque station une fois (pas la somme des communes)
     stops: () => regionStops(),
   });
@@ -198,7 +198,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
 
   function controls() {
     const seg = (name, items, value) => `<div class="seg" role="group">${items.map(([v, label]) => `<button type="button" data-${name}="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`).join('')}</div>`;
-    let html = `<div class="row">${seg('mode', [['territories', t('modeTerritories')], ['time', t('modeTime')]], state.mode)}</div>`;
+    let html = `<div class="row">${seg('mode', [['territories', t('modeTerritories')], ['time', t('modeTime')]], state.mode)}</div>${averageSelectHtml()}`;
     if (state.mode === 'territories') {
       html += `<div class="row">${seg('level', [['commune', t('communes')], ['quarter', t('pluralQuarters')], ['sector', t('pluralSectors')]], state.level)}<label class="inline">${t('year')} ${yearSelect()}</label></div>`;
     } else {
@@ -242,6 +242,8 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       + controls() + (message ? `<p class="warn">${message}</p>` : '') + picker() + actions(cols) + table(cols);
     const input = document.getElementById('compare-input');
     if (input) input.value = query;
+    // Ligne des noms fixée sous la barre de titre
+    panel.style.setProperty('--cmp-head', `${panel.querySelector(':scope > header').offsetHeight - 12}px`);
     drawHighlight(fit);
     drawPickLayer().catch(console.error);
   }
@@ -390,8 +392,9 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     L.geoJSON({ type: 'FeatureCollection', features: all }, { style: faint }).addTo(mapObject);
     let bounds;
     if (col.territory.type === 'region') {
-      L.geoJSON(region, { interactive: false, style: { color: col.color, weight: 3, fillColor: col.color, fillOpacity: 0.25 } }).addTo(mapObject);
-      bounds = L.geoJSON(region).getBounds();
+      const whole = region.features.find((f) => f.properties.TERR === (avgPc() ? 'pc' : 'paris'));
+      L.geoJSON(whole, { interactive: false, style: { color: col.color, weight: 3, fillColor: col.color, fillOpacity: 0.25 } }).addTo(mapObject);
+      bounds = L.geoJSON(whole).getBounds();
     } else {
       const layer = L.geoJSON(col.territory.feature(), { interactive: false, style: { color: col.color, weight: 3.5, fillColor: col.color, fillOpacity: 0.4 } }).addTo(mapObject);
       layer.bindTooltip(col.territory.name(), { permanent: true, direction: 'center', className: 'compare-tip' });
@@ -481,6 +484,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
   window.addEventListener('resize', () => maps.forEach((m) => m.invalidateSize()));
 
   onLanguage(() => { if (!side.hidden) buildSide(); render(); });
+  onAverage(() => { if (!side.hidden) buildSide(); render(); });
   // Petite couronne retirée : ses communes et IRIS quittent la comparaison ; les totaux « ensemble » changent de territoire
   onTerritory(() => {
     state.chosen = state.chosen.filter((id) => typeOf(id) === 'region' || typeOf(id) === 'quarter' || find(id));

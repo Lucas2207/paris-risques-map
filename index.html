@@ -12,6 +12,8 @@
   <main id="map"></main>
 
   <aside id="layers" class="card layer-box">
+    <!-- Partie fixe pendant le défilement : titre, langue, thème, recherche d'adresse -->
+    <div class="panel-top">
     <header class="box-head">
       <div>
         <h1 data-i18n="title"></h1>
@@ -19,7 +21,7 @@
       </div>
       <button type="button" id="layers-fold" class="fold" aria-expanded="true" aria-controls="layers-body">▾</button>
     </header>
-    <div id="layers-body">
+    <div id="layers-quick">
       <div class="toolbar">
         <div class="lang-switch" role="group" aria-label="Langue / Language">
           <button type="button" data-lang="fr" lang="fr">FR</button>
@@ -34,10 +36,13 @@
       <form id="address-form" class="address" role="search" autocomplete="off">
         <input id="address" type="search" data-i18n-placeholder="addressPlaceholder" data-i18n-aria="addressPlaceholder">
         <button type="submit" class="action" data-i18n="addressGo"></button>
-        <p class="note" data-i18n="addressPrivacy"></p>
         <p id="address-msg" class="note" role="status" hidden></p>
         <ul id="address-results" hidden></ul>
       </form>
+    </div>
+    </div>
+    <div id="layers-body">
+      <p class="note privacy" data-i18n="addressPrivacy"></p>
       <div class="row">
         <button type="button" id="compare-open" class="action wide" data-i18n="compareTerritories"></button>
       </div>
@@ -47,6 +52,7 @@
         <label><input type="checkbox" id="show-communes" checked> <span data-i18n="communes"></span></label>
         <label><input type="checkbox" id="show-pc"> <span data-i18n="petiteCouronne"></span></label>
         <p class="note" data-i18n="petiteCouronneNote"></p>
+        <div id="average-box"></div>
       </details>
       <details>
         <summary data-i18n="communes"></summary>
@@ -246,7 +252,7 @@
         <p class="note" data-i18n="disclaimer"></p>
       </details>
 
-      <button type="button" id="reset" data-i18n="reset"></button>
+      <div class="panel-bottom"><button type="button" id="reset" data-i18n="reset"></button></div>
     </div>
   </aside>
 
