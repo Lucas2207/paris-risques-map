@@ -174,12 +174,11 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
   }
 
   function picker() {
-    if (selection().length >= MAX) return `<p class="note">${t('compareFull')}</p>`;
+    if (selection().length >= MAX) return `<p class="note">${t('compareFull')} ${t('pickRemoveHint')}</p>`;
     const communeClick = state.mode === 'time' || state.level === 'commune';
     return `<div class="row">${dropdown()}</div>`
       + `<input type="search" id="compare-input" placeholder="${t('compareInput')}" aria-label="${t('compareInput')}" autocomplete="off"><ul id="compare-list">${matches()}</ul>`
-      + `<button type="button" class="action" data-pick-map aria-pressed="${state.picking}">${state.picking ? t('pickStop') : t('pickOnMap')}</button>`
-      + (state.picking ? `<p class="note">${communeClick ? t('pickingCommune') : state.level === 'sector' ? t('pickingSector') : t('pickingQuarter')}</p>` : '');
+      + `<p class="note">${communeClick ? t('pickingCommune') : state.level === 'sector' ? t('pickingSector') : t('pickingQuarter')}</p>`;
   }
 
   function controls() {
@@ -229,6 +228,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const input = document.getElementById('compare-input');
     if (input) input.value = query;
     drawHighlight(fit);
+    drawPickLayer().catch(console.error);
   }
 
   function open() { panel.hidden = false; render(true); }
@@ -236,9 +236,11 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     panel.hidden = true;
     state.picking = false;
     drawHighlight(false);
+    drawPickLayer().catch(console.error);
   }
 
-  function add(id) {
+  // fit : recadrer la carte sur la sélection (pas quand on choisit en cliquant sur la carte, pour qu'elle ne bouge pas sous la souris)
+  function add(id, fit = true) {
     message = '';
     const type = typeOf(id);
     if (state.mode === 'time') {
@@ -252,39 +254,54 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     }
     query = '';
     panel.hidden = false;
-    render(!message);
+    render(fit && !message);
   }
 
-  // Noms cliquables de la carte : en mode « choisir sur la carte », le clic ajoute le territoire
+  // Noms cliquables de la carte : comparateur ouvert, un clic sur un territoire du niveau choisi l'ajoute (ou le retire s'il y est déjà)
   pickTerritory = (id) => {
-    if (!state.picking || panel.hidden) return false;
-    add(id);
-    if (selection().length >= MAX) { state.picking = false; render(); }
+    if (panel.hidden || typeOf(id) !== pickLevel()) return false;
+    const list = selection();
+    if (list.includes(id)) {
+      list.splice(list.indexOf(id), 1);
+      message = '';
+      render();
+    } else if (list.length < MAX) add(id, false);
+    else { message = `${t('compareFull')} ${t('pickRemoveHint')}`; render(); }
     return true;
   };
 
-  // Choisir un secteur sur la carte : les secteurs n'ont pas de noms affichés, on retrouve celui qui contient le point cliqué
-  const inRing = (x, y, ring) => {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i];
-      const [xj, yj] = ring[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  };
-  const sectorAt = ({ lng, lat }) => (sectorsData?.features || []).find((f) => {
-    const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    return polygons.some((poly) => inRing(lng, lat, poly[0]) && !poly.slice(1).some((hole) => inRing(lng, lat, hole)));
-  });
-  map.getContainer().addEventListener('click', (e) => {
-    if (!state.picking || panel.hidden || state.mode !== 'territories' || state.level !== 'sector' || !sectorsData) return;
-    if (e.target.closest('.leaflet-control, .leaflet-popup, button, a')) return;
-    const found = sectorAt(map.mouseEventToLatLng(e));
-    if (!found) return;
-    e.stopPropagation();
-    pickTerritory(`s:${found.properties.code}`);
-  }, true);
+  // ---- Choix direct sur la carte ------------------------------------------------------------
+  // Comparateur ouvert : les territoires du niveau choisi (arrondissements et communes, quartiers ou IRIS) sont tracés
+  // et cliquables, avec leur nom au survol ; au-dessus des autres couches tant que le panneau est ouvert
+  const pickPane = map.createPane('comparePick');
+  pickPane.style.zIndex = 399;
+  let pickLayer = null;
+  let pickKey = '';
+  const pickLevel = () => (panel.hidden ? null : state.mode === 'time' ? 'commune' : state.level);
+  const PICK_STYLE = { color: '#334155', weight: 1, opacity: 0.7, fillColor: '#334155', fillOpacity: 0.02 };
+  const HOVER_PICK = { weight: 2.5, opacity: 1, fillOpacity: 0.12 };
+  async function drawPickLayer() {
+    const level = pickLevel();
+    const key = level ? `${level}|${petiteCouronne}|${lang}` : '';
+    if (key === pickKey) return;
+    pickKey = key;
+    if (pickLayer) { map.removeLayer(pickLayer); pickLayer = null; }
+    if (!level) return;
+    if (level === 'sector') await sectorsReady();
+    if (level === 'quarter') await quartersReady;
+    if (pickKey !== key) return; // l'utilisateur a changé d'avis pendant le chargement
+    const list = territoriesOf(level);
+    pickLayer = L.featureGroup();
+    list.forEach((x) => {
+      L.geoJSON(x.feature(), { pane: 'comparePick', style: PICK_STYLE })
+        .bindTooltip(() => `${x.name()}${selection().includes(x.id) ? ` · ${t('pickClickRemove')}` : ''}`, { sticky: true, className: 'compare-hover' })
+        .on('mouseover', (e) => e.layer.setStyle(HOVER_PICK))
+        .on('mouseout', (e) => e.layer.setStyle(PICK_STYLE))
+        .on('click', (e) => { L.DomEvent.stop(e); pickTerritory(x.id); e.target.getTooltip()?.update(); })
+        .addTo(pickLayer);
+    });
+    pickLayer.addTo(map);
+  }
 
   document.getElementById('compare-open').addEventListener('click', open);
   // Boutons placés dans les fiches de la carte
@@ -306,7 +323,6 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       list.splice(list.indexOf(d.remove), 1);
       render();
     } else if ('close' in d) closePanel();
-    else if ('pickMap' in d) { state.picking = !state.picking; render(); }
     else if (d.mode) {
       state.mode = d.mode;
       state.picking = false;

@@ -49,7 +49,7 @@ select, input[type="search"] { width: 100%; margin: 3px 0; padding: 5px 6px; bor
 @media (prefers-reduced-motion: reduce) { .theme-switch, .theme-switch .thumb { transition: none; } }
 
 /* Fiche de commune */
-.commune-card { position: absolute; z-index: 1000; right: 12px; top: 12px; width: 330px; max-height: calc(100% - 112px); overflow: auto; padding: 12px 14px; font-size: 13px; }
+.commune-card { position: absolute; z-index: 1000; right: 12px; top: 12px; width: 330px; max-height: calc(100% - 130px); overflow: auto; padding: 12px 14px; font-size: 13px; }
 .facts { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 8px 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; text-align: right; font-weight: 600; }
@@ -109,7 +109,7 @@ select, input[type="search"] { width: 100%; margin: 3px 0; padding: 5px 6px; bor
 :root[data-theme="dark"] .leaflet-bar a, :root[data-theme="dark"] .leaflet-control-attribution, :root[data-theme="dark"] .leaflet-control-scale-line { background: rgba(30,30,37,.75); color: #ececf1; }
 :root[data-theme="dark"] .leaflet-control-attribution a { color: #9cc7ff; }
 
-.compare-panel { position: fixed; right: 12px; top: 12px; bottom: 100px; width: min(640px, calc(100% - 336px)); overflow: auto; z-index: 1200; padding: 12px 16px; font-size: 13px; }
+.compare-panel { position: fixed; right: 12px; top: 12px; bottom: 130px; width: min(640px, calc(100% - 336px)); overflow: auto; z-index: 1200; padding: 12px 16px; font-size: 13px; }
 .compare-panel header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .compare-panel header button { border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--text); cursor: pointer; }
 .compare-panel h2 { font-size: 15px; margin: 0; }
@@ -320,3 +320,8 @@ body.country-open #commune-card { display: none; }
 .map-label { transition: opacity .2s; }
 .label-fade-1 .map-label:not(.selected) { opacity: .55; }
 .label-fade-2 .map-label:not(.selected) { opacity: .28; }
+
+/* Comparateur : territoires cliquables sur la carte */
+.leaflet-comparePick-pane path { cursor: pointer; }
+/* Pas de cadre de focus rectangulaire autour des formes cliquées */
+path.leaflet-interactive:focus { outline: none; }
