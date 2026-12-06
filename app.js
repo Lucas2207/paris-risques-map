@@ -5,6 +5,26 @@ L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 map.on('zoomend', () => mapElement.classList.toggle('zoomed', map.getZoom() >= 13));
 
+// Mobile : une fiche ouverte sur la carte (popup) s'affiche dans une section sous la carte, qui rétrécit au lieu d'être couverte
+const mobileInfo = document.getElementById('mobile-info');
+const mobileInfoBody = mobileInfo.querySelector('.mobile-info-body');
+const isMobile = () => window.matchMedia('(max-width: 700px)').matches;
+new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(mapElement);
+map.on('popupopen', (e) => {
+  if (!isMobile()) return;
+  mobileInfoBody.replaceChildren(e.popup._contentNode);
+  mobileInfoBody.scrollTop = 0;
+  mobileInfo.hidden = false;
+  const at = e.popup.getLatLng();
+  setTimeout(() => { map.invalidateSize({ pan: false }); map.panInside(at, { padding: [40, 40] }); }, 60);
+});
+map.on('popupclose', (e) => {
+  if (!mobileInfoBody.contains(e.popup._contentNode)) return;
+  mobileInfoBody.replaceChildren();
+  mobileInfo.hidden = true;
+});
+mobileInfo.querySelector('.mobile-info-close').addEventListener('click', () => map.closePopup());
+
 // Les limites restent sous les couches de risques
 map.createPane('mask').style.zIndex = 350;
 map.createPane('boundaries').style.zIndex = 390;

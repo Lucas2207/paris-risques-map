@@ -12,6 +12,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, 
 .leaflet-popup-content { font-size: 12.5px; line-height: 1.5; }
 .card a, .leaflet-popup-content a { color: var(--accent); }
 .card[hidden] { display: none; }
+.mobile-info { display: none; }
+@media (max-width: 700px) { .mobile-info { display: block; } }
 
 .layer-box { position: absolute; z-index: 1000; left: 12px; top: 12px; width: 300px; max-height: calc(100% - 24px); overflow: auto; padding: 10px 12px; font-size: 13px; }
 .box-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
@@ -137,8 +139,16 @@ select, input[type="search"] { width: 100%; margin: 3px 0; padding: 5px 6px; bor
 
 @media (max-width: 700px) {
   .layer-box { width: calc(100% - 24px); max-height: 60%; }
-  .commune-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 55%; }
-  body:has(#commune-card:not([hidden])) .leaflet-bottom.leaflet-right { bottom: calc(55% + 8px); }
+  /* Fiches (popups, commune, pays) : section sous la carte, qui rétrécit ; rien ne couvre la carte */
+  body:has(#mobile-info:not([hidden])) #map, body:has(.commune-card:not([hidden])) #map { bottom: 45%; }
+  .commune-card, .mobile-info { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 45%; max-height: none;
+    border-radius: 0; border-width: 1px 0 0; box-shadow: 0 -2px 8px rgba(0,0,0,.15); background: #fff; }
+  :root[data-theme="dark"] .commune-card, :root[data-theme="dark"] .mobile-info { background: #1e1e25; }
+  .mobile-info { position: absolute; z-index: 1050; overflow: auto; padding: 10px 40px 14px 14px; font-size: 13px; }
+  .mobile-info[hidden] { display: none; }
+  .mobile-info .leaflet-popup-content { margin: 0; width: auto !important; }
+  .mobile-info-close { position: sticky; top: 0; float: right; margin-right: -30px; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--text); font-size: 16px; cursor: pointer; }
+  #map .leaflet-popup { display: none; }
   .compare-panel { left: 8px; right: 8px; top: 8px; width: auto; }
   .legend { max-width: 200px; font-size: 10.5px; }
 }
