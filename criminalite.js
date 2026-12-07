@@ -94,6 +94,15 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
   onLanguage(writeHomicides);
 
   Promise.all([getJson('criminalite.json'), populationReady]).then(([json]) => {
+    // Total : somme de toutes les catégories (unités différentes : un ordre de grandeur) ; vide seulement si aucune n'est diffusée
+    const keys = Object.keys(json.indicateurs);
+    Object.values(json.communes).forEach((record) => {
+      record.total = json.annees.map((_, i) => {
+        const known = keys.map((key) => record[key][i]).filter((v) => v !== null);
+        return known.length ? known.reduce((a, b) => a + b, 0) : null;
+      });
+    });
+    json.indicateurs = { total: 'Total', ...json.indicateurs };
     data = json;
     crimeData = json;
     Object.keys(data.indicateurs).forEach((key) => indicatorSelect.add(new Option(t(`ind_${key}`), key)));
