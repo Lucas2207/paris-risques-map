@@ -80,6 +80,20 @@
         </div>
       </details>
       <details>
+        <summary data-i18n="housing"></summary>
+        <label><input type="checkbox" id="show-housing" disabled> <span data-i18n="housingLayer"></span></label>
+        <div id="housing-options" hidden>
+          <select id="housing-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="housing-indicator" data-i18n-aria="housing"></select>
+          <p class="note" data-i18n="housingMapNote"></p>
+          <p class="note" data-i18n="srcHousing"></p>
+        </div>
+      </details>
+      <details>
         <summary data-i18n="policeZones"></summary>
         <label><input type="checkbox" id="show-police"> <span data-i18n="police"></span></label>
       </details>
@@ -320,6 +334,7 @@
   <script src="criminalite.js"></script>
   <script src="air.js"></script>
   <script src="noise.js"></script>
+  <script src="logement.js"></script>
   <script src="accidents.js"></script>
   <script src="water.js"></script>
   <script src="commune.js"></script>

@@ -48,7 +48,7 @@
   }
 
   // Une seule couche de couleur à la fois : population, criminalité et air se retirent quand le bruit s'active, et inversement
-  const OTHERS = ['show-pop', 'show-crime', 'show-air'];
+  const OTHERS = ['show-pop', 'show-crime', 'show-air', 'show-housing'];
   toggleBox.addEventListener('change', () => {
     if (toggleBox.checked) OTHERS.forEach((id) => { const box = checkbox(id); if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); } });
     render();

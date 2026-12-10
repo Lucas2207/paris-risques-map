@@ -34,13 +34,14 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     ratePopAt: (year) => getPopulation(p.NISCODE, year),
     crimeAt: (indicator, year) => (crimeData.annees.includes(year) ? crimeData.communes[p.NISCODE][indicator][crimeData.annees.indexOf(year)] : null),
     stops: () => stopsOf('communes', p.NISCODE),
+    housing: () => housingOf('communes', p.NISCODE),
   });
   const quarterTerritory = (feature) => {
     const p = feature.properties;
     return {
       id: `q:${p.code}`, type: 'quarter', code: p.code, name: () => quarterName(p), feature: () => feature, commune: communeOfQuarter(p),
       searchNames: Object.values(p.noms), area: p.superficie, popAt: (year) => (year === BASE_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null, stops: () => stopsOf('quartiers', String(p.code)),
+      crimeAt: () => null, stops: () => stopsOf('quartiers', String(p.code)), housing: () => housingOf('quartiers', p.code),
     };
   };
   const sectorTerritory = (feature) => {
@@ -48,7 +49,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     return {
       id: `s:${p.code}`, type: 'sector', code: p.code, name: () => p.nom[lang] || p.nom.fr, feature: () => feature, commune: p.commune,
       searchNames: [p.nom.fr, p.code], area: p.superficie, popAt: (year) => (year === SECTOR_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null, stops: () => null,
+      crimeAt: () => null, stops: () => null, housing: () => housingOf('iris', p.code),
     };
   };
   const regionTerritory = () => ({
@@ -60,6 +61,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       ? refCommunes().reduce((sum, c) => sum + (crimeData.communes[c.properties.NISCODE][indicator][crimeData.annees.indexOf(year)] || 0), 0) : null),
     // Ensemble : chaque station une fois (pas la somme des communes)
     stops: () => regionStops(),
+    housing: () => housingRef(),
   });
   const territoriesOf = (type) => {
     if (type === 'commune') return communes.map(communeTerritory);
@@ -108,6 +110,18 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     if (crimeData && cols.some((c) => !SINGLE.includes(c.territory.type))) {
       list.push({ group: t('crime') });
       Object.keys(crimeData.indicateurs).forEach((key) => list.push({ label: t(`ind_${key}`), values: all.map((c) => crimeValue(c, key)), crime: true, vs: state.metric !== 'count', trend: true }));
+    }
+    // Logement (recensement 2022) : dans le temps, seulement dans la colonne 2022
+    if (housingData) {
+      const housingAt = (c, key) => {
+        if (state.mode === 'time' && c.year !== HOUSING_YEAR) return null;
+        const h = c.territory.housing?.();
+        return h && h.rp > 0 ? HOUSING_INDICATORS[key].value(h) : null;
+      };
+      list.push({ group: `${t('housing')} (${HOUSING_YEAR})`, plain: true });
+      ['social', 'owners', 'privateRent', 'houses', 'oneRoom', 'big', 'rooms', 'surface', 'small', 'old', 'vacant', 'secondary', 'garage'].forEach((key) => {
+        list.push({ label: t(`hind_${key}`), values: all.map((c) => housingAt(c, key)), digits: HOUSING_INDICATORS[key].pct ? 1 : HOUSING_INDICATORS[key].digits });
+      });
     }
     // Transports en commun (réseau actuel, indépendant de l'année) : pas pour les IRIS
     if (stopStats && cols.some((c) => c.territory.type !== 'sector')) {
@@ -170,7 +184,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const notes = [
       single ? t('noQuarterCrime') : '',
       sectors ? t('sectorYearOnly') : (single && state.year !== BASE_YEAR ? t('quarterYearOnly') : t('crimeYears')),
-      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}`,
+      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}${housingData ? ` · ${t('srcHousing')}` : ''}`,
     ].filter(Boolean).map((n) => `<p class="note">${n}</p>`).join('');
     return `<table class="compare-table"><thead><tr><td></td>${refHead}${head}${trendHead}</tr></thead><tbody>${body}</tbody></table>${notes}`;
   }

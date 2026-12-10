@@ -187,7 +187,7 @@
   async function render() {
     options.hidden = !toggleBox.checked;
     remove();
-    if (!toggleBox.checked) { if (!checkbox('show-pop').checked && !checkbox('show-crime').checked) mapLegend.setTheme(); return; }
+    if (!toggleBox.checked) { if (!['show-pop', 'show-crime', 'show-housing'].some((id) => checkbox(id).checked)) mapLegend.setTheme(); return; }
     // Une seule couche thématique à la fois
     ['show-pop', 'show-crime'].forEach((id) => { if (checkbox(id).checked) checkbox(id).click(); });
     data = data || await getJson('air.geojson');
