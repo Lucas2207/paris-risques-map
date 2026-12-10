@@ -88,8 +88,10 @@ const housingDetails = (level, code) => (housingData && housingOf(level, code)
 
 // ---- Couche de carte -------------------------------------------------------------------------
 (() => {
-  const COLORS = ['#f2f0f7', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#4a1486'];
-  const NO_DATA = '#d1d5db';
+  // Violet de plus en plus foncé et opaque : les valeurs basses laissent voir les rues, les fortes ressortent
+  const COLORS = ['rgba(188,189,220,0.08)', 'rgba(158,154,200,0.18)', 'rgba(128,125,186,0.28)', 'rgba(106,81,163,0.37)',
+    'rgba(84,39,143,0.45)', 'rgba(74,20,134,0.52)', 'rgba(63,0,125,0.60)'];
+  const NO_DATA = 'rgba(156,163,175,0.30)';
   const toggleBox = checkbox('show-housing');
   const options = document.getElementById('housing-options');
   const levelSelect = document.getElementById('housing-level');
@@ -138,7 +140,7 @@ const housingDetails = (level, code) => (housingData && housingOf(level, code)
     if (level === 'communes') {
       const valueOf = (p) => housingValue(key, housingOf('communes', p.NISCODE));
       const limits = quantiles(communes.map((c) => valueOf(c.properties)), 5);
-      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 0.72, fillColor: colorFor(valueOf(feature.properties), limits) });
+      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: colorFor(valueOf(feature.properties), limits) });
       coloredCommunes = true;
       if (!checkbox('show-communes').checked) checkbox('show-communes').click();
       refreshCommunes();
@@ -155,7 +157,7 @@ const housingDetails = (level, code) => (housingData && housingOf(level, code)
     const limits = quantiles(shown.map((f) => valueOf(f.properties)), COLORS.length);
     zones = L.geoJSON({ type: 'FeatureCollection', features: shown }, {
       pane: 'quarters',
-      style: (f) => ({ color: '#fff', weight: 0.8, fillOpacity: 0.8, fillColor: colorFor(valueOf(f.properties), limits) }),
+      style: (f) => ({ color: 'rgba(63,0,125,0.35)', weight: 0.6, fillOpacity: 1, fillColor: colorFor(valueOf(f.properties), limits) }),
       onEachFeature: (f, layer) => {
         const p = f.properties;
         const name = sectors ? (p.nom[lang] || p.nom.fr) : quarterName(p);
