@@ -21,6 +21,8 @@ import numpy as np
 import shapely
 from shapely.geometry import shape
 
+import fusions
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / 'data' / 'raw'
 OUT = ROOT / 'data' / 'processed' / 'dpe.json'
@@ -88,7 +90,7 @@ def build(maj):
             values[15] += 1
 
     for i, r in enumerate(dpe):
-        add(tables['communes'][r['code_insee_ban']], r)
+        add(tables['communes'][fusions.commune(r['code_insee_ban'])], r)
         code = where.get(i)
         if code:
             add(tables['iris'][code], r)

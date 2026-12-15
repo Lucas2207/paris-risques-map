@@ -16,6 +16,8 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import fusions
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / 'raw' / 'dpe'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -27,7 +29,7 @@ FIELDS = ['numero_dpe', 'numero_dpe_remplace', 'date_etablissement_dpe', 'etique
 
 
 def page(url):
-    for attempt in range(6):
+    for attempt in range(10):  # l’ADEME limite le débit : on attend de plus en plus longtemps
         r = subprocess.run(['curl', '-s', '--fail', '--max-time', '300', '-D', '-', url], capture_output=True, text=True)
         if r.returncode == 0:
             head, _, body = r.stdout.partition('\n\n')  # text=True : les \r\n deviennent \n
@@ -61,7 +63,8 @@ def changes(since):
 
 
 def all_codes():
-    return sorted(json.loads((ROOT / 'data' / 'processed' / 'logement.json').read_text())['communes'])
+    # Codes actuels, plus les anciens codes encore présents dans la base
+    return sorted({*json.loads((ROOT / 'data' / 'processed' / 'logement.json').read_text())['communes'], *fusions.COMMUNES})
 
 
 def fetch(code):
