@@ -10,6 +10,10 @@
 </head>
 <body>
   <main id="map"></main>
+  <!-- Hachures des zones sans donnée (logement, DPE) : une texture, pour ne pas les confondre avec une couleur de l'échelle -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="no-data-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hatch-line"></line></pattern>
+  </defs></svg>
 
   <aside id="layers" class="card layer-box">
     <!-- Partie fixe pendant le défilement : titre, langue, thème, recherche d'adresse -->

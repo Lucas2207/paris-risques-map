@@ -112,7 +112,7 @@ function sectorPopup(p) {
 // cfg : { box, prefix (ids des réglages : {prefix}-options, -level, -indicator), ready, keys(), label(key), text(key, v),
 //         value(table, code, key) (table : communes | quartiers | iris), ramp(key), period(), tooFew }
 function zoneLayer(cfg) {
-  const NO_DATA = 'rgba(156,163,175,0.30)';
+  const NO_DATA = 'url(#no-data-hatch)'; // hachures définies dans index.html
   const toggleBox = checkbox(cfg.box);
   const options = document.getElementById(`${cfg.prefix}-options`);
   const levelSelect = document.getElementById(`${cfg.prefix}-level`);
@@ -120,6 +120,7 @@ function zoneLayer(cfg) {
   const others = COLOR_LAYERS.filter((id) => id !== cfg.box);
   let zones = null; // quartiers ou IRIS
   let coloredCommunes = false;
+  let turn = 0; // numéro du dernier rendu demandé : un rendu dépassé s'arrête, sinon son calque resterait sur la carte
 
   const fillIndicators = () => {
     const current = indicatorSelect.value || cfg.keys()[0];
@@ -131,12 +132,12 @@ function zoneLayer(cfg) {
     return [...new Set(Array.from({ length: classes - 1 }, (_, i) => all[Math.floor(((i + 1) / classes) * (all.length - 1))]))];
   };
   const colorFor = (v, limits, colors) => (v === null ? NO_DATA : colors[Math.round((limits.filter((l) => v > l).length / Math.max(limits.length, 1)) * (colors.length - 1))]);
-  const legend = (key, limits, colors, where) => {
+  const legend = (key, limits, colors, where, hatched) => {
     const bounds = [null, ...limits, null];
     const text = (v) => cfg.text(key, v).replace('≈ ', '');
     const entries = bounds.slice(0, -1).map((low, i) => [colorFor(i === 0 ? -Infinity : limits[i - 1] + 1e-9, limits, colors),
       low === null ? `≤ ${text(limits[0])}` : bounds[i + 1] === null ? `> ${text(low)}` : `${text(low)} – ${text(bounds[i + 1])}`]);
-    entries.push([NO_DATA, cfg.tooFew()]);
+    if (hatched) entries.push(['var(--hatch)', cfg.tooFew()]);
     mapLegend.setTheme(`${cfg.label(key)}<br>${where}, ${cfg.period()}`, entries);
   };
 
@@ -150,43 +151,47 @@ function zoneLayer(cfg) {
   }
 
   async function render() {
+    turn += 1;
+    const mine = turn;
     options.hidden = !toggleBox.checked;
     clear();
     if (!toggleBox.checked) return;
     await cfg.ready;
-    if (!toggleBox.checked || !communesLayer) return;
+    if (mine !== turn || !toggleBox.checked || !communesLayer) return;
     const key = indicatorSelect.value;
     const level = levelSelect.value;
     const colors = RAMPS[cfg.ramp(key)];
     if (level === 'communes') {
       const valueOf = (p) => cfg.value('communes', p.NISCODE, key);
-      const limits = quantiles(communes.map((c) => valueOf(c.properties)), 5);
+      const values = communes.map((c) => valueOf(c.properties));
+      const limits = quantiles(values, 5);
       styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: colorFor(valueOf(feature.properties), limits, colors) });
       coloredCommunes = true;
       if (!checkbox('show-communes').checked) checkbox('show-communes').click();
       refreshCommunes();
-      legend(key, limits, colors, t('perCommune'));
+      legend(key, limits, colors, t('perCommune'), values.includes(null));
       return;
     }
     const sectors = level === 'secteurs';
     const data = sectors ? await sectorsReady() : await quartersReady.then(() => quartersData);
-    if (!toggleBox.checked || levelSelect.value !== level || indicatorSelect.value !== key) return;
+    if (mine !== turn || !toggleBox.checked) return;
     const table = sectors ? 'iris' : 'quartiers';
     const valueOf = (p) => cfg.value(table, p.code, key);
     const keep = (p) => inTerritory(p) && (!selectedCommune || (sectors ? p.commune === selectedCommune : communeOfQuarter(p) === selectedCommune));
     const shown = data.features.filter((f) => keep(f.properties));
-    const limits = quantiles(shown.map((f) => valueOf(f.properties)), colors.length);
+    const values = shown.map((f) => valueOf(f.properties));
+    const limits = quantiles(values, colors.length);
     zones = L.geoJSON({ type: 'FeatureCollection', features: shown }, {
       pane: 'quarters',
       style: (f) => ({ color: RAMP_BORDER[cfg.ramp(key)], weight: 0.6, fillOpacity: 1, fillColor: colorFor(valueOf(f.properties), limits, colors) }),
       onEachFeature: (f, layer) => {
         const p = f.properties;
         const name = sectors ? (p.nom[lang] || p.nom.fr) : quarterName(p);
-        layer.bindTooltip(() => `<b>${name}</b><br>${cfg.label(key)} : ${cfg.text(key, valueOf(p))}`, { sticky: true });
+        layer.bindTooltip(() => `<b>${name}</b><br>${valueOf(p) === null ? cfg.tooFew() : `${cfg.label(key)} : ${cfg.text(key, valueOf(p))}`}`, { sticky: true });
         layer.bindPopup(() => (sectors ? sectorPopup(p) : quarterPopup(p)), { maxWidth: 360 });
       },
     }).addTo(map);
-    legend(key, limits, colors, t(sectors ? 'perSector' : 'perQuarter'));
+    legend(key, limits, colors, t(sectors ? 'perSector' : 'perQuarter'), values.includes(null));
   }
 
   toggleBox.addEventListener('change', () => {

@@ -376,3 +376,8 @@ path.leaflet-interactive:focus { outline: none; }
 .dpe-bars .bar i { display: block; height: 10px; border-radius: 2px; min-width: 1px; }
 .dpe-bars .ref { color: var(--muted); }
 .dpe-letter { display: inline-block; width: 18px; text-align: center; border-radius: 3px; color: #111; font-weight: 700; }
+
+/* Zones sans donnée (logement, DPE) : hachures, identiques sur la carte et dans la légende */
+:root { --hatch-line: rgba(31,41,55,.6); --hatch: repeating-linear-gradient(45deg, var(--hatch-line) 0 1.5px, transparent 1.5px 5px); }
+:root[data-theme="dark"], #map.satellite { --hatch-line: rgba(236,236,241,.65); }
+.hatch-line { stroke: var(--hatch-line); stroke-width: 2.4; }
