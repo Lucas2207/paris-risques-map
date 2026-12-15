@@ -362,8 +362,17 @@ path.leaflet-interactive:focus { outline: none; }
 /* Logement : tableau des fiches (nombre, part, part de la moyenne de référence) */
 .housing { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12px; }
 .housing th, .housing td { padding: 1px 4px; text-align: right; font-weight: 400; }
+.housing td { white-space: nowrap; }
 .housing th[scope="row"] { text-align: left; color: var(--muted); }
 .housing tr.group th { text-align: left; font-weight: 600; padding-top: 8px; color: var(--text); }
 .housing .ref { color: var(--muted); }
 .housing-box summary { cursor: pointer; font-weight: 600; margin: 4px 0; }
 .leaflet-popup-content .housing-box { min-width: 260px; }
+
+/* DPE : répartition A → G aux couleurs officielles */
+.dpe-bars { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: 12px; }
+.dpe-bars th, .dpe-bars td { padding: 1px 4px; text-align: right; font-weight: 400; white-space: nowrap; }
+.dpe-bars .bar { width: 40%; text-align: left; }
+.dpe-bars .bar i { display: block; height: 10px; border-radius: 2px; min-width: 1px; }
+.dpe-bars .ref { color: var(--muted); }
+.dpe-letter { display: inline-block; width: 18px; text-align: center; border-radius: 3px; color: #111; font-weight: 700; }

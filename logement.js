@@ -86,109 +86,120 @@ function housingHtml(h, ref) {
 const housingDetails = (level, code) => (housingData && housingOf(level, code)
   ? `<details class="housing-box"><summary>${t('housing')} (${HOUSING_YEAR})</summary>${housingHtml(housingOf(level, code), housingRef())}</details>` : '');
 
-// ---- Couche de carte -------------------------------------------------------------------------
-(() => {
-  // Violet de plus en plus foncé et opaque : les valeurs basses laissent voir les rues, les fortes ressortent
-  const COLORS = ['rgba(188,189,220,0.08)', 'rgba(158,154,200,0.18)', 'rgba(128,125,186,0.28)', 'rgba(106,81,163,0.37)',
-    'rgba(84,39,143,0.45)', 'rgba(74,20,134,0.52)', 'rgba(63,0,125,0.60)'];
+// ---- Couches de carte par zone (logement, DPE) ------------------------------------------------
+// Une couche = arrondissements / communes (couleur des communes), quartiers ou IRIS (calque à part), au choix ;
+// une seule couche de couleur à la fois sur la carte.
+const COLOR_LAYERS = ['show-pop', 'show-crime', 'show-air', 'show-noise', 'show-housing', 'show-dpe'];
+const RECOLOR_COMMUNES = ['show-pop', 'show-crime', 'show-housing', 'show-dpe']; // couches qui colorent elles-mêmes les communes
+const RAMPS = {
+  // De plus en plus foncé et opaque : les valeurs basses laissent voir les rues, les fortes ressortent
+  purple: ['rgba(188,189,220,0.08)', 'rgba(158,154,200,0.18)', 'rgba(128,125,186,0.28)', 'rgba(106,81,163,0.37)', 'rgba(84,39,143,0.45)', 'rgba(74,20,134,0.52)', 'rgba(63,0,125,0.60)'],
+  red: ['rgba(254,224,210,0.08)', 'rgba(252,187,161,0.18)', 'rgba(252,146,114,0.28)', 'rgba(251,106,74,0.37)', 'rgba(239,59,44,0.45)', 'rgba(203,24,29,0.52)', 'rgba(153,0,13,0.60)'],
+  green: ['rgba(229,245,224,0.08)', 'rgba(199,233,192,0.18)', 'rgba(161,217,155,0.28)', 'rgba(116,196,118,0.37)', 'rgba(65,171,93,0.45)', 'rgba(35,139,69,0.52)', 'rgba(0,90,50,0.60)'],
+};
+const RAMP_BORDER = { purple: 'rgba(63,0,125,0.35)', red: 'rgba(153,0,13,0.35)', green: 'rgba(0,90,50,0.35)' };
+
+// Fenêtre d'un IRIS : population, logement et DPE
+function sectorPopup(p) {
+  const commune = communes.find((c) => c.properties.NISCODE === p.commune);
+  return `<b>${p.nom[lang] || p.nom.fr}</b><br>${commune ? `${communeName(commune.properties)}<br>` : ''}`
+    + `${t('inhabitants')} (2022) : ${number(p.population)}<br>${t('area')} : ${number(p.superficie, 2)} km²<br>`
+    + housingDetails('iris', p.code)
+    + (typeof dpeDetails === 'function' ? dpeDetails('iris', p.code) : '')
+    + `<div class="row">${compareButton(`s:${p.code}`)}</div>`;
+}
+
+// cfg : { box, prefix (ids des réglages : {prefix}-options, -level, -indicator), ready, keys(), label(key), text(key, v),
+//         value(table, code, key) (table : communes | quartiers | iris), ramp(key), period(), tooFew }
+function zoneLayer(cfg) {
   const NO_DATA = 'rgba(156,163,175,0.30)';
-  const toggleBox = checkbox('show-housing');
-  const options = document.getElementById('housing-options');
-  const levelSelect = document.getElementById('housing-level');
-  const indicatorSelect = document.getElementById('housing-indicator');
-  const OTHERS = ['show-pop', 'show-crime', 'show-air', 'show-noise'];
+  const toggleBox = checkbox(cfg.box);
+  const options = document.getElementById(`${cfg.prefix}-options`);
+  const levelSelect = document.getElementById(`${cfg.prefix}-level`);
+  const indicatorSelect = document.getElementById(`${cfg.prefix}-indicator`);
+  const others = COLOR_LAYERS.filter((id) => id !== cfg.box);
   let zones = null; // quartiers ou IRIS
   let coloredCommunes = false;
 
   const fillIndicators = () => {
-    const current = indicatorSelect.value || 'social';
-    indicatorSelect.innerHTML = Object.keys(HOUSING_INDICATORS).map((key) => `<option value="${key}">${t(`hind_${key}`)}</option>`).join('');
+    const current = indicatorSelect.value || cfg.keys()[0];
+    indicatorSelect.innerHTML = cfg.keys().map((key) => `<option value="${key}">${cfg.label(key)}</option>`).join('');
     indicatorSelect.value = current;
   };
-
   const quantiles = (values, classes) => {
     const all = values.filter((v) => v !== null).sort((a, b) => a - b);
     return [...new Set(Array.from({ length: classes - 1 }, (_, i) => all[Math.floor(((i + 1) / classes) * (all.length - 1))]))];
   };
-  const colorFor = (v, limits) => (v === null ? NO_DATA : COLORS[Math.round((limits.filter((l) => v > l).length / limits.length) * (COLORS.length - 1))]);
-  const legend = (key, limits, where) => {
+  const colorFor = (v, limits, colors) => (v === null ? NO_DATA : colors[Math.round((limits.filter((l) => v > l).length / Math.max(limits.length, 1)) * (colors.length - 1))]);
+  const legend = (key, limits, colors, where) => {
     const bounds = [null, ...limits, null];
-    const text = (v) => housingText(key, v).replace('≈ ', '');
-    const entries = bounds.slice(0, -1).map((low, i) => [colorFor(i === 0 ? -Infinity : limits[i - 1] + 1e-9, limits),
+    const text = (v) => cfg.text(key, v).replace('≈ ', '');
+    const entries = bounds.slice(0, -1).map((low, i) => [colorFor(i === 0 ? -Infinity : limits[i - 1] + 1e-9, limits, colors),
       low === null ? `≤ ${text(limits[0])}` : bounds[i + 1] === null ? `> ${text(low)}` : `${text(low)} – ${text(bounds[i + 1])}`]);
-    entries.push([NO_DATA, t('housingTooFew')]);
-    mapLegend.setTheme(`${t(`hind_${key}`)}<br>${where}, ${HOUSING_YEAR}`, entries);
+    entries.push([NO_DATA, cfg.tooFew()]);
+    mapLegend.setTheme(`${cfg.label(key)}<br>${where}, ${cfg.period()}`, entries);
   };
 
   function clear() {
     if (zones) { map.removeLayer(zones); zones = null; }
     if (coloredCommunes) {
       coloredCommunes = false;
-      if (!OTHERS.slice(0, 2).some((id) => checkbox(id).checked)) { styleFor = () => COMMUNE_STYLE; refreshCommunes(); }
+      if (!RECOLOR_COMMUNES.some((id) => id !== cfg.box && checkbox(id).checked)) { styleFor = () => COMMUNE_STYLE; refreshCommunes(); }
     }
-    if (!OTHERS.some((id) => checkbox(id).checked)) mapLegend.setTheme();
+    if (!others.some((id) => checkbox(id).checked)) mapLegend.setTheme();
   }
 
   async function render() {
     options.hidden = !toggleBox.checked;
     clear();
     if (!toggleBox.checked) return;
-    await housingReady;
+    await cfg.ready;
     if (!toggleBox.checked || !communesLayer) return;
     const key = indicatorSelect.value;
     const level = levelSelect.value;
+    const colors = RAMPS[cfg.ramp(key)];
     if (level === 'communes') {
-      const valueOf = (p) => housingValue(key, housingOf('communes', p.NISCODE));
+      const valueOf = (p) => cfg.value('communes', p.NISCODE, key);
       const limits = quantiles(communes.map((c) => valueOf(c.properties)), 5);
-      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: colorFor(valueOf(feature.properties), limits) });
+      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: colorFor(valueOf(feature.properties), limits, colors) });
       coloredCommunes = true;
       if (!checkbox('show-communes').checked) checkbox('show-communes').click();
       refreshCommunes();
-      legend(key, limits, t('perCommune'));
+      legend(key, limits, colors, t('perCommune'));
       return;
     }
     const sectors = level === 'secteurs';
     const data = sectors ? await sectorsReady() : await quartersReady.then(() => quartersData);
     if (!toggleBox.checked || levelSelect.value !== level || indicatorSelect.value !== key) return;
     const table = sectors ? 'iris' : 'quartiers';
-    const valueOf = (p) => housingValue(key, housingOf(table, p.code));
+    const valueOf = (p) => cfg.value(table, p.code, key);
     const keep = (p) => inTerritory(p) && (!selectedCommune || (sectors ? p.commune === selectedCommune : communeOfQuarter(p) === selectedCommune));
     const shown = data.features.filter((f) => keep(f.properties));
-    const limits = quantiles(shown.map((f) => valueOf(f.properties)), COLORS.length);
+    const limits = quantiles(shown.map((f) => valueOf(f.properties)), colors.length);
     zones = L.geoJSON({ type: 'FeatureCollection', features: shown }, {
       pane: 'quarters',
-      style: (f) => ({ color: 'rgba(63,0,125,0.35)', weight: 0.6, fillOpacity: 1, fillColor: colorFor(valueOf(f.properties), limits) }),
+      style: (f) => ({ color: RAMP_BORDER[cfg.ramp(key)], weight: 0.6, fillOpacity: 1, fillColor: colorFor(valueOf(f.properties), limits, colors) }),
       onEachFeature: (f, layer) => {
         const p = f.properties;
         const name = sectors ? (p.nom[lang] || p.nom.fr) : quarterName(p);
-        layer.bindTooltip(() => `<b>${name}</b><br>${t(`hind_${key}`)} : ${housingText(key, valueOf(p))}`, { sticky: true });
+        layer.bindTooltip(() => `<b>${name}</b><br>${cfg.label(key)} : ${cfg.text(key, valueOf(p))}`, { sticky: true });
         layer.bindPopup(() => (sectors ? sectorPopup(p) : quarterPopup(p)), { maxWidth: 360 });
       },
     }).addTo(map);
-    legend(key, limits, t(sectors ? 'perSector' : 'perQuarter'));
-  }
-
-  // Fenêtre d'un IRIS : population et logement
-  function sectorPopup(p) {
-    const commune = communes.find((c) => c.properties.NISCODE === p.commune);
-    return `<b>${p.nom[lang] || p.nom.fr}</b><br>${commune ? `${communeName(commune.properties)}<br>` : ''}`
-      + `${t('inhabitants')} (2022) : ${number(p.population)}<br>${t('area')} : ${number(p.superficie, 2)} km²<br>`
-      + housingDetails('iris', p.code)
-      + `<div class="row">${compareButton(`s:${p.code}`)}</div>`;
+    legend(key, limits, colors, t(sectors ? 'perSector' : 'perQuarter'));
   }
 
   toggleBox.addEventListener('change', () => {
-    // Une seule couche de couleur à la fois
-    if (toggleBox.checked) OTHERS.forEach((id) => { const box = checkbox(id); if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); } });
+    if (toggleBox.checked) others.forEach((id) => { const box = checkbox(id); if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); } });
     render().catch(console.error);
   });
-  OTHERS.forEach((id) => checkbox(id).addEventListener('change', (e) => {
+  others.forEach((id) => checkbox(id).addEventListener('change', (e) => {
     if (!e.target.checked || !toggleBox.checked) return;
     toggleBox.checked = false;
     options.hidden = true;
     if (zones) { map.removeLayer(zones); zones = null; }
-    // Population et criminalité recolorent elles-mêmes les communes ; l'air et le bruit ont leur propre calque
-    if (coloredCommunes && (id === 'show-air' || id === 'show-noise')) { styleFor = () => COMMUNE_STYLE; refreshCommunes(); }
+    // Les couches qui colorent les communes le font elles-mêmes ; l'air et le bruit ont leur propre calque
+    if (coloredCommunes && !RECOLOR_COMMUNES.includes(id)) { styleFor = () => COMMUNE_STYLE; refreshCommunes(); }
     coloredCommunes = false;
   }));
   [levelSelect, indicatorSelect].forEach((el) => el.addEventListener('change', () => render().catch(console.error)));
@@ -196,5 +207,12 @@ const housingDetails = (level, code) => (housingData && housingOf(level, code)
   onTerritory(() => { if (toggleBox.checked) render().catch(console.error); });
   onSelection(() => { if (toggleBox.checked && levelSelect.value !== 'communes') render().catch(console.error); });
   fillIndicators();
-  housingReady.then(() => { toggleBox.disabled = false; }).catch(console.error);
-})();
+  Promise.resolve(cfg.ready).then(() => { toggleBox.disabled = false; }).catch(console.error);
+}
+
+zoneLayer({
+  box: 'show-housing', prefix: 'housing', ready: housingReady,
+  keys: () => Object.keys(HOUSING_INDICATORS), label: (key) => t(`hind_${key}`), text: housingText,
+  value: (table, code, key) => housingValue(key, housingOf(table, code)),
+  ramp: () => 'purple', period: () => HOUSING_YEAR, tooFew: () => t('housingTooFew'),
+});

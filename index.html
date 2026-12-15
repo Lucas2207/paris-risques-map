@@ -94,6 +94,20 @@
         </div>
       </details>
       <details>
+        <summary data-i18n="dpe"></summary>
+        <label><input type="checkbox" id="show-dpe" disabled> <span data-i18n="dpeLayer"></span></label>
+        <div id="dpe-options" hidden>
+          <select id="dpe-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="dpe-indicator" data-i18n-aria="dpe"></select>
+          <p class="note" data-i18n="dpeMapNote"></p>
+          <p class="note" data-i18n="srcDpe"></p>
+        </div>
+      </details>
+      <details>
         <summary data-i18n="policeZones"></summary>
         <label><input type="checkbox" id="show-police"> <span data-i18n="police"></span></label>
       </details>
@@ -335,6 +349,7 @@
   <script src="air.js"></script>
   <script src="noise.js"></script>
   <script src="logement.js"></script>
+  <script src="dpe.js"></script>
   <script src="accidents.js"></script>
   <script src="water.js"></script>
   <script src="commune.js"></script>
