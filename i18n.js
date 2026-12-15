@@ -84,6 +84,7 @@ const STRINGS = {
   dind_conso: ["Consommation moyenne (kWh d’énergie primaire/m²/an)", "Average consumption (primary energy kWh/m²/year)"],
   dind_gesfg: ["Émissions F et G (étiquette climat), % des logements diagnostiqués", "Emissions F and G (climate rating), % of certified homes"],
   dpeCountShort: ["Logements diagnostiqués", "Certified homes"],
+  dpeUpdated: ["Base ADEME du", "ADEME database of"],
   dpeTooFew: ["Moins de 30 logements diagnostiqués", "Fewer than 30 certified homes"],
   dpeNone: ["Aucun DPE de logement pour ce territoire.", "No home energy certificate for this area."],
   dpeFew: ["Peu de logements diagnostiqués : pourcentages fragiles.", "Few certified homes: percentages are unreliable."],

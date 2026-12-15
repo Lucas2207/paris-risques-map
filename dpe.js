@@ -25,6 +25,8 @@ function dpeRef() {
   return Object.keys(sum).length ? sum : null;
 }
 const dpePeriod = () => (dpeData ? `${dpeData.debut.slice(0, 4)}–${dpeData.fin.slice(0, 4)}` : '');
+// Date de la base ADEME (renouvelée chaque semaine, reprise automatiquement : scripts/maj_dpe.py)
+const dpeUpdated = () => (dpeData?.maj ? `${t('dpeUpdated')} ${new Date(dpeData.maj).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long', year: 'numeric' })}` : '');
 const pctOf = (part, whole) => (whole > 0 ? (part / whole) * 100 : null);
 const gesTotal = (d) => DPE_LABELS.reduce((s, l) => s + d[`g${l}`], 0);
 const DPE_INDICATORS = {
@@ -63,7 +65,7 @@ function dpeHtml(d, ref) {
     + `<p class="sub">${t('dpeEnergy')}</p>${dpeBars(d, ref, 'e', DPE_COLORS, d.n, ref?.n)}`
     + `<p>${line('fg')}<br>${line('abc')}<br>${line('conso')}</p>`
     + `<details><summary>${t('dpeClimate')}</summary>${dpeBars(d, ref, 'g', GES_COLORS, gesTotal(d), ref ? gesTotal(ref) : 0)}</details>`
-    + `<p class="note">${t('dpeNote')}</p><p class="note">${t('srcDpe')}</p>`;
+    + `<p class="note">${t('dpeNote')}</p><p class="note">${t('srcDpe')}. ${dpeUpdated()}</p>`;
 }
 
 // Bloc repliable pour les fenêtres de quartier et d'IRIS
@@ -76,3 +78,6 @@ zoneLayer({
   value: (table, code, key) => dpeValue(key, dpeOf(table, code)),
   ramp: (key) => DPE_INDICATORS[key].ramp, period: dpePeriod, tooFew: () => t('dpeTooFew'),
 });
+const writeDpeUpdated = () => { document.getElementById('dpe-updated').textContent = dpeUpdated(); };
+dpeReady.then(writeDpeUpdated).catch(console.error);
+onLanguage(writeDpeUpdated);

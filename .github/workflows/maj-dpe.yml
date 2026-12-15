@@ -1,0 +1,48 @@
+# Mise à jour automatique du DPE. Modèle conservé dans le dépôt source ; build_site.py le copie dans le dépôt du site, où il tourne.
+# Chaque jour : regarde si l'ADEME a publié une nouvelle base (une fois par semaine en général). Si oui : reprend les DPE
+# ajoutés ou modifiés, recalcule, publie. Les DPE bruts sont gardés d'une fois sur l'autre dans le cache ; sans cache, tout est repris.
+name: Mise à jour du DPE
+on:
+  schedule:
+    - cron: '23 13 * * *' # 13 h 23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: maj-dpe
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q shapely numpy
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw/dpe
+          key: dpe-${{ github.run_id }}
+          restore-keys: dpe-
+      - name: Chercher de nouvelles données
+        id: dpe
+        run: python -u scripts/maj_dpe.py
+      - name: Publier
+        if: steps.dpe.outputs.change == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/processed/dpe.json
+          git commit -m 'DPE : mise à jour automatique (ADEME)'
+          git pull --rebase
+          git push
+          # Un envoi fait par une action ne relance pas GitHub Pages tout seul
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - uses: actions/cache/save@v4
+        if: steps.dpe.outputs.change == 'oui'
+        with:
+          path: data/raw/dpe
+          key: dpe-${{ github.run_id }}
