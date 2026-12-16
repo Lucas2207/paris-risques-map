@@ -3,6 +3,10 @@
 let housingData;
 const housingReady = getJson('logement.json').then((json) => { housingData = json; return json; });
 const HOUSING_YEAR = 2022;
+// Ce qui occupe les IRIS presque sans logements (parc, fleuve, gare, monument…) : liste établie avec OpenStreetMap
+let places = {};
+const placesReady = getJson('lieux_iris.json').then((json) => { places = json.lieux; }).catch(console.error);
+const placeOf = (code) => places[code]?.[lang] || places[code]?.fr || '';
 
 // Valeurs d'un territoire : { log, rp, maison, … } (noms courts de scripts/build_logement.py) ; null si absent
 function housingOf(level, code) {
@@ -28,7 +32,7 @@ const HOUSING_INDICATORS = {
   social: { value: (h) => share(h.hlm, h.rp), pct: true },
   owners: { value: (h) => share(h.prop, h.rp), pct: true },
   privateRent: { value: (h) => share(h.loc - h.hlm, h.rp), pct: true },
-  houses: { value: (h) => share(h.maison, h.log), pct: true },
+  houses: { base: 'log', value: (h) => share(h.maison, h.log), pct: true },
   rooms: { value: (h) => (h.rp > 0 ? h.pieces / h.rp : null), digits: 1 },
   big: { value: (h) => share(h.p4 + h.p5, h.rp), pct: true },
   oneRoom: { value: (h) => share(h.p1, h.rp), pct: true },
@@ -40,15 +44,19 @@ const HOUSING_INDICATORS = {
     digits: 0,
   },
   small: { value: (h) => share(h.s30 + h.s40, h.rp), pct: true },
-  vacant: { value: (h) => share(h.vac, h.log), pct: true },
-  secondary: { value: (h) => share(h.rsec, h.log), pct: true },
+  vacant: { base: 'log', value: (h) => share(h.vac, h.log), pct: true },
+  secondary: { base: 'log', value: (h) => share(h.rsec, h.log), pct: true },
   old: { value: (h) => share(h.a1919 + h.a1945, h.achtot), pct: true },
   recent: { value: (h) => share(h.a2005 + h.a2019, h.achtot), pct: true },
   garage: { value: (h) => share(h.garage, h.rp), pct: true },
 };
-// Trop peu de résidences principales (IRIS d'activité, bois, gares) : pas de pourcentage affiché sur la carte
-const HOUSING_MIN_RP = 50;
-const housingValue = (key, h) => (h && h.rp >= HOUSING_MIN_RP ? HOUSING_INDICATORS[key].value(h) : null);
+// Pourcentage calculé sur moins de 50 logements (ou résidences principales, selon l'indicateur) : pas affiché sur la carte
+const HOUSING_MIN = 50;
+const housingValue = (key, h) => (h && h[HOUSING_INDICATORS[key].base || 'rp'] >= HOUSING_MIN ? HOUSING_INDICATORS[key].value(h) : null);
+// Pourquoi une zone n'a pas de valeur : « second » = des logements, surtout des résidences secondaires ; « empty » = pas ou très peu de logements
+const housingGap = (h) => (h && h.log >= HOUSING_MIN && h.rsec > h.rp ? 'second' : 'empty');
+const homesText = (h) => (!h || !h.log ? t('housingZero') : t(h.log === 1 ? 'housingOnlyOne' : 'housingOnly').replace('{n}', number(h.log)).replace('{r}', h.rp ? number(h.rp) : t('noneF')));
+const secondText = (h) => t('housingMostlySecond').replace('{s}', number(h.rsec)).replace('{n}', number(h.log)).replace('{r}', h.rp ? number(h.rp) : t('noneF'));
 const housingText = (key, v) => {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
   const ind = HOUSING_INDICATORS[key];
@@ -102,7 +110,10 @@ const RAMP_BORDER = { purple: 'rgba(63,0,125,0.35)', red: 'rgba(153,0,13,0.35)',
 // Fenêtre d'un IRIS : population, logement et DPE
 function sectorPopup(p) {
   const commune = communes.find((c) => c.properties.NISCODE === p.commune);
+  const h = housingOf('iris', p.code);
+  const gap = h && h.rp >= HOUSING_MIN ? '' : `${housingGap(h) === 'second' ? secondText(h) : homesText(h)}<br>`;
   return `<b>${p.nom[lang] || p.nom.fr}</b><br>${commune ? `${communeName(commune.properties)}<br>` : ''}`
+    + `${placeOf(p.code) ? `${t('placeHere')} : <b>${placeOf(p.code)}</b><br>` : ''}${gap}`
     + `${t('inhabitants')} (2022) : ${number(p.population)}<br>${t('area')} : ${number(p.superficie, 2)} km²<br>`
     + housingDetails('iris', p.code)
     + (typeof dpeDetails === 'function' ? dpeDetails('iris', p.code) : '')
@@ -110,9 +121,12 @@ function sectorPopup(p) {
 }
 
 // cfg : { box, prefix (ids des réglages : {prefix}-options, -level, -indicator), ready, keys(), label(key), text(key, v),
-//         value(table, code, key) (table : communes | quartiers | iris), ramp(key), period(), tooFew }
+//         value(table, code, key) (table : communes | quartiers | iris), ramp(key), period(),
+//         gap(table, code) : 'empty' (pas ou très peu de logements) ou autre motif, gapText(table, code), gapLabel() : ce motif en légende }
 function zoneLayer(cfg) {
-  const NO_DATA = 'url(#no-data-hatch)'; // hachures définies dans index.html
+  // Motifs définis dans index.html : points = pas ou très peu de logements ; hachures = des logements, mais pas assez de données
+  const EMPTY = 'url(#no-home-dots)';
+  const HATCH = 'url(#no-data-hatch)';
   const toggleBox = checkbox(cfg.box);
   const options = document.getElementById(`${cfg.prefix}-options`);
   const levelSelect = document.getElementById(`${cfg.prefix}-level`);
@@ -131,13 +145,14 @@ function zoneLayer(cfg) {
     const all = values.filter((v) => v !== null).sort((a, b) => a - b);
     return [...new Set(Array.from({ length: classes - 1 }, (_, i) => all[Math.floor(((i + 1) / classes) * (all.length - 1))]))];
   };
-  const colorFor = (v, limits, colors) => (v === null ? NO_DATA : colors[Math.round((limits.filter((l) => v > l).length / Math.max(limits.length, 1)) * (colors.length - 1))]);
-  const legend = (key, limits, colors, where, hatched) => {
+  const colorFor = (v, limits, colors) => (colors[Math.round((limits.filter((l) => v > l).length / Math.max(limits.length, 1)) * (colors.length - 1))]);
+  const legend = (key, limits, colors, where, gaps) => {
     const bounds = [null, ...limits, null];
     const text = (v) => cfg.text(key, v).replace('≈ ', '');
     const entries = bounds.slice(0, -1).map((low, i) => [colorFor(i === 0 ? -Infinity : limits[i - 1] + 1e-9, limits, colors),
       low === null ? `≤ ${text(limits[0])}` : bounds[i + 1] === null ? `> ${text(low)}` : `${text(low)} – ${text(bounds[i + 1])}`]);
-    if (hatched) entries.push(['var(--hatch)', cfg.tooFew()]);
+    if (gaps.some((g) => g && g !== 'empty')) entries.push(['var(--hatch)', cfg.gapLabel()]);
+    if (gaps.includes('empty')) entries.push(['var(--dots)', t('housingEmpty')]);
     mapLegend.setTheme(`${cfg.label(key)}<br>${where}, ${cfg.period()}`, entries);
   };
 
@@ -156,20 +171,22 @@ function zoneLayer(cfg) {
     options.hidden = !toggleBox.checked;
     clear();
     if (!toggleBox.checked) return;
-    await cfg.ready;
+    await Promise.all([cfg.ready, housingReady, placesReady]);
     if (mine !== turn || !toggleBox.checked || !communesLayer) return;
     const key = indicatorSelect.value;
     const level = levelSelect.value;
     const colors = RAMPS[cfg.ramp(key)];
     if (level === 'communes') {
       const valueOf = (p) => cfg.value('communes', p.NISCODE, key);
+      const gapOf = (p) => (valueOf(p) === null ? cfg.gap('communes', p.NISCODE) : '');
+      const fill = (p, limits) => (gapOf(p) ? (gapOf(p) === 'empty' ? EMPTY : HATCH) : colorFor(valueOf(p), limits, colors));
       const values = communes.map((c) => valueOf(c.properties));
       const limits = quantiles(values, 5);
-      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: colorFor(valueOf(feature.properties), limits, colors) });
+      styleFor = (feature) => ({ ...COMMUNE_STYLE, fillOpacity: 1, fillColor: fill(feature.properties, limits) });
       coloredCommunes = true;
       if (!checkbox('show-communes').checked) checkbox('show-communes').click();
       refreshCommunes();
-      legend(key, limits, colors, t('perCommune'), values.includes(null));
+      legend(key, limits, colors, t('perCommune'), communes.map((c) => gapOf(c.properties)));
       return;
     }
     const sectors = level === 'secteurs';
@@ -177,21 +194,23 @@ function zoneLayer(cfg) {
     if (mine !== turn || !toggleBox.checked) return;
     const table = sectors ? 'iris' : 'quartiers';
     const valueOf = (p) => cfg.value(table, p.code, key);
+    const gapOf = (p) => (valueOf(p) === null ? cfg.gap(table, p.code) : '');
+    const fill = (p, limits) => (gapOf(p) ? (gapOf(p) === 'empty' ? EMPTY : HATCH) : colorFor(valueOf(p), limits, colors));
     const keep = (p) => inTerritory(p) && (!selectedCommune || (sectors ? p.commune === selectedCommune : communeOfQuarter(p) === selectedCommune));
     const shown = data.features.filter((f) => keep(f.properties));
     const values = shown.map((f) => valueOf(f.properties));
     const limits = quantiles(values, colors.length);
     zones = L.geoJSON({ type: 'FeatureCollection', features: shown }, {
       pane: 'quarters',
-      style: (f) => ({ color: RAMP_BORDER[cfg.ramp(key)], weight: 0.6, fillOpacity: 1, fillColor: colorFor(valueOf(f.properties), limits, colors) }),
+      style: (f) => ({ color: RAMP_BORDER[cfg.ramp(key)], weight: 0.6, fillOpacity: 1, fillColor: fill(f.properties, limits) }),
       onEachFeature: (f, layer) => {
         const p = f.properties;
         const name = sectors ? (p.nom[lang] || p.nom.fr) : quarterName(p);
-        layer.bindTooltip(() => `<b>${name}</b><br>${valueOf(p) === null ? cfg.tooFew() : `${cfg.label(key)} : ${cfg.text(key, valueOf(p))}`}`, { sticky: true });
+        layer.bindTooltip(() => `<b>${name}</b><br>${sectors && placeOf(p.code) ? `${placeOf(p.code)}<br>` : ''}${valueOf(p) === null ? cfg.gapText(table, p.code) : `${cfg.label(key)} : ${cfg.text(key, valueOf(p))}`}`, { sticky: true });
         layer.bindPopup(() => (sectors ? sectorPopup(p) : quarterPopup(p)), { maxWidth: 360 });
       },
     }).addTo(map);
-    legend(key, limits, colors, t(sectors ? 'perSector' : 'perQuarter'), values.includes(null));
+    legend(key, limits, colors, t(sectors ? 'perSector' : 'perQuarter'), shown.map((f) => gapOf(f.properties)));
   }
 
   toggleBox.addEventListener('change', () => {
@@ -219,5 +238,7 @@ zoneLayer({
   box: 'show-housing', prefix: 'housing', ready: housingReady,
   keys: () => Object.keys(HOUSING_INDICATORS), label: (key) => t(`hind_${key}`), text: housingText,
   value: (table, code, key) => housingValue(key, housingOf(table, code)),
-  ramp: () => 'purple', period: () => HOUSING_YEAR, tooFew: () => t('housingTooFew'),
+  ramp: () => 'purple', period: () => HOUSING_YEAR,
+  gap: (table, code) => housingGap(housingOf(table, code)), gapLabel: () => t('housingTooFew'),
+  gapText: (table, code) => { const h = housingOf(table, code); return housingGap(h) === 'second' ? secondText(h) : homesText(h); },
 });

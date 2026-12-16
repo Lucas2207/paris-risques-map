@@ -1,0 +1,329 @@
+{
+ "source": "Lieux principaux repérés dans OpenStreetMap (ODbL), décembre 2026, liste relue à la main : IRIS de moins de 50 résidences principales",
+ "lieux": {
+  "751010104": {
+   "fr": "Musée du Louvre",
+   "en": "Louvre Museum"
+  },
+  "751010105": {
+   "fr": "Jardin des Tuileries",
+   "en": "Tuileries garden"
+  },
+  "751010199": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751010205": {
+   "fr": "Forum des Halles, jardin Nelson-Mandela et Bourse de commerce",
+   "en": "Forum des Halles, Nelson Mandela garden and Bourse de Commerce"
+  },
+  "751041305": {
+   "fr": "Grand magasin BHV Marais",
+   "en": "BHV Marais department store"
+  },
+  "751041399": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751041499": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751041588": {
+   "fr": "Port de l’Arsenal",
+   "en": "Arsenal marina"
+  },
+  "751041599": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751041603": {
+   "fr": "Cathédrale Notre-Dame, Hôtel-Dieu et préfecture de police",
+   "en": "Notre-Dame cathedral, Hôtel-Dieu hospital and police headquarters"
+  },
+  "751041699": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751051706": {
+   "fr": "Campus Jussieu (Sorbonne Université) et Institut du monde arabe",
+   "en": "Jussieu campus (Sorbonne University) and Arab World Institute"
+  },
+  "751051799": {
+   "fr": "La Seine et le jardin Tino-Rossi",
+   "en": "The Seine and Tino Rossi garden"
+  },
+  "751051809": {
+   "fr": "Jardin des Plantes et Muséum d’histoire naturelle",
+   "en": "Jardin des Plantes and Natural History Museum"
+  },
+  "751051899": {
+   "fr": "La Seine et le jardin Tino-Rossi",
+   "en": "The Seine and Tino Rossi garden"
+  },
+  "751052099": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751062199": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751062205": {
+   "fr": "Jardin et palais du Luxembourg",
+   "en": "Luxembourg garden and palace"
+  },
+  "751062499": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751072507": {
+   "fr": "Grand magasin Le Bon Marché et square Boucicaut",
+   "en": "Le Bon Marché department store and Boucicaut square"
+  },
+  "751072508": {
+   "fr": "Musée d’Orsay",
+   "en": "Musée d’Orsay"
+  },
+  "751072599": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751072605": {
+   "fr": "Assemblée nationale et ministère des Affaires étrangères",
+   "en": "National Assembly and Ministry of Foreign Affairs"
+  },
+  "751072606": {
+   "fr": "Hôtel des Invalides et son esplanade",
+   "en": "Les Invalides and its esplanade"
+  },
+  "751072699": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751072707": {
+   "fr": "École militaire, siège de l’UNESCO et ministère de la Santé",
+   "en": "École Militaire, UNESCO headquarters and Ministry of Health"
+  },
+  "751072812": {
+   "fr": "Champ-de-Mars et tour Eiffel",
+   "en": "Champ de Mars and Eiffel Tower"
+  },
+  "751072899": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751082906": {
+   "fr": "Bureaux des Champs-Élysées (ancien hôtel Élysée Palace)",
+   "en": "Champs-Élysées offices (former Élysée Palace hotel)"
+  },
+  "751082907": {
+   "fr": "Place de la Concorde, jardins des Champs-Élysées et Grand Palais",
+   "en": "Place de la Concorde, Champs-Élysées gardens and Grand Palais"
+  },
+  "751082999": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751093402": {
+   "fr": "Opéra Garnier et siège de la Société Générale",
+   "en": "Opéra Garnier and Société Générale headquarters"
+  },
+  "751093406": {
+   "fr": "Quartier de bureaux et d’hôtels (rue Pillet-Will)",
+   "en": "Office and hotel district (Rue Pillet-Will)"
+  },
+  "751103710": {
+   "fr": "Gare de l’Est et ses voies",
+   "en": "Gare de l’Est railway station and tracks"
+  },
+  "751103711": {
+   "fr": "Hôpital Lariboisière",
+   "en": "Lariboisière hospital"
+  },
+  "751103988": {
+   "fr": "Canal Saint-Martin",
+   "en": "Canal Saint-Martin"
+  },
+  "751104088": {
+   "fr": "Canal Saint-Martin",
+   "en": "Canal Saint-Martin"
+  },
+  "751124706": {
+   "fr": "Bercy Village, bureaux et commerces",
+   "en": "Bercy Village, offices and shops"
+  },
+  "751124708": {
+   "fr": "Parc de Bercy et Accor Arena",
+   "en": "Bercy park and Accor Arena"
+  },
+  "751124799": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751124811": {
+   "fr": "Gare de Lyon",
+   "en": "Gare de Lyon railway station"
+  },
+  "751124888": {
+   "fr": "Port et jardin de l’Arsenal",
+   "en": "Arsenal marina and garden"
+  },
+  "751124899": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751134999": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751135099": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751145311": {
+   "fr": "Hôpital Cochin",
+   "en": "Cochin hospital"
+  },
+  "751155732": {
+   "fr": "Parc des expositions de la porte de Versailles",
+   "en": "Porte de Versailles exhibition centre"
+  },
+  "751155733": {
+   "fr": "Immeubles de bureaux (place d’Alleray)",
+   "en": "Office buildings (Place d’Alleray)"
+  },
+  "751155819": {
+   "fr": "Tour et centre commercial Maine-Montparnasse",
+   "en": "Montparnasse Tower and shopping centre"
+  },
+  "751155999": {
+   "fr": "La Seine et l’île aux Cygnes",
+   "en": "The Seine and Île aux Cygnes"
+  },
+  "751156021": {
+   "fr": "Hôpital européen Georges-Pompidou et France Télévisions",
+   "en": "Georges Pompidou European Hospital and France Télévisions"
+  },
+  "751156023": {
+   "fr": "Parc André-Citroën",
+   "en": "André Citroën park"
+  },
+  "751156099": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751166131": {
+   "fr": "Parc des Princes, stade Jean-Bouin et terrains de sport",
+   "en": "Parc des Princes, Jean-Bouin stadium and sports grounds"
+  },
+  "751166177": {
+   "fr": "Bois de Boulogne (hippodromes, Roland-Garros)",
+   "en": "Bois de Boulogne (racecourses, Roland-Garros)"
+  },
+  "751166199": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751166222": {
+   "fr": "Maison de la Radio",
+   "en": "Maison de la Radio (public radio headquarters)"
+  },
+  "751166223": {
+   "fr": "Jardin du Ranelagh et siège de l’OCDE (château de la Muette)",
+   "en": "Ranelagh garden and OECD headquarters (Château de la Muette)"
+  },
+  "751166277": {
+   "fr": "Bois de Boulogne (parc de Bagatelle)",
+   "en": "Bois de Boulogne (Bagatelle park)"
+  },
+  "751166299": {
+   "fr": "La Seine et l’île aux Cygnes",
+   "en": "The Seine and Île aux Cygnes"
+  },
+  "751166410": {
+   "fr": "Palais de Chaillot et jardins du Trocadéro",
+   "en": "Palais de Chaillot and Trocadéro gardens"
+  },
+  "751166499": {
+   "fr": "La Seine et ses berges",
+   "en": "The Seine and its banks"
+  },
+  "751176516": {
+   "fr": "Palais des Congrès (porte Maillot)",
+   "en": "Palais des Congrès (Porte Maillot)"
+  },
+  "751197388": {
+   "fr": "Bassin de la Villette",
+   "en": "Bassin de la Villette"
+  },
+  "751197488": {
+   "fr": "Canal Saint-Denis et parc de la Villette",
+   "en": "Canal Saint-Denis and La Villette park"
+  },
+  "751197617": {
+   "fr": "Parc des Buttes-Chaumont",
+   "en": "Buttes-Chaumont park"
+  },
+  "751207917": {
+   "fr": "Hôpital Tenon et mairie du 20e",
+   "en": "Tenon hospital and 20th arrondissement town hall"
+  },
+  "920770101": {
+   "fr": "Forêt de Fausses-Reposes",
+   "en": "Fausses-Reposes forest"
+  },
+  "930010301": {
+   "fr": "Fort d’Aubervilliers : gendarmerie et théâtre Zingaro",
+   "en": "Fort d’Aubervilliers: gendarmerie and Zingaro theatre"
+  },
+  "930100108": {
+   "fr": "Zone d’activité",
+   "en": "Business area"
+  },
+  "930140101": {
+   "fr": "Forêt régionale de Bondy et bois de la Couronne",
+   "en": "Bondy regional forest and Bois de la Couronne"
+  },
+  "930270102": {
+   "fr": "Parc départemental Georges-Valbon",
+   "en": "Georges-Valbon departmental park"
+  },
+  "930510203": {
+   "fr": "Zone d’activité",
+   "en": "Business area"
+  },
+  "930530117": {
+   "fr": "Gare de triage et zone industrielle de Noisy-le-Sec",
+   "en": "Noisy-le-Sec rail yard and industrial area"
+  },
+  "930640101": {
+   "fr": "Centre commercial Westfield Rosny 2 et voies ferrées",
+   "en": "Westfield Rosny 2 shopping centre and railway tracks"
+  },
+  "930640118": {
+   "fr": "Zone d’activité de la Garenne",
+   "en": "La Garenne business area"
+  },
+  "930780101": {
+   "fr": "Parc des expositions de Villepinte et parc du Sausset",
+   "en": "Villepinte exhibition centre and Sausset park"
+  },
+  "940210101": {
+   "fr": "Marché international de Rungis",
+   "en": "Rungis international market"
+  },
+  "940480101": {
+   "fr": "Forêt domaniale de Notre-Dame",
+   "en": "Notre-Dame forest"
+  },
+  "940650103": {
+   "fr": "Marché international de Rungis",
+   "en": "Rungis international market"
+  },
+  "940650104": {
+   "fr": "Parc d’affaires Paris Orly-Rungis (ancien Silic)",
+   "en": "Paris Orly-Rungis business park (formerly Silic)"
+  }
+ }
+}

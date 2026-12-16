@@ -76,7 +76,13 @@ zoneLayer({
   box: 'show-dpe', prefix: 'dpe', ready: dpeReady,
   keys: () => Object.keys(DPE_INDICATORS), label: (key) => t(`dind_${key}`), text: dpeText,
   value: (table, code, key) => dpeValue(key, dpeOf(table, code)),
-  ramp: (key) => DPE_INDICATORS[key].ramp, period: dpePeriod, tooFew: () => t('dpeTooFew'),
+  ramp: (key) => DPE_INDICATORS[key].ramp, period: dpePeriod,
+  // Peu de DPE : parce qu'il n'y a pas de logements, ou malgré des logements
+  gap: (table, code) => ((housingOf(table, code)?.log || 0) < HOUSING_MIN ? 'empty' : 'few'), gapLabel: () => t('dpeTooFew'),
+  gapText: (table, code) => {
+    const h = housingOf(table, code);
+    return (h?.log || 0) < HOUSING_MIN ? homesText(h) : t('dpeOnly').replace('{d}', number(dpeOf(table, code)?.n || 0)).replace('{n}', number(h.log));
+  },
 });
 const writeDpeUpdated = () => { document.getElementById('dpe-updated').textContent = dpeUpdated(); };
 dpeReady.then(writeDpeUpdated).catch(console.error);

@@ -380,4 +380,6 @@ path.leaflet-interactive:focus { outline: none; }
 /* Zones sans donnée (logement, DPE) : hachures, identiques sur la carte et dans la légende */
 :root { --hatch-line: rgba(31,41,55,.6); --hatch: repeating-linear-gradient(45deg, var(--hatch-line) 0 1.5px, transparent 1.5px 5px); }
 :root[data-theme="dark"], #map.satellite { --hatch-line: rgba(236,236,241,.65); }
+:root { --dots: radial-gradient(circle at 2px 2px, var(--hatch-line) 1.2px, transparent 1.3px) 0 0 / 5px 5px; }
+.dot-mark { fill: var(--hatch-line); }
 .hatch-line { stroke: var(--hatch-line); stroke-width: 2.4; }
