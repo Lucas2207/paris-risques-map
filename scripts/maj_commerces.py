@@ -15,7 +15,9 @@ from lieux import counts, publish
 from zones import Zones
 
 PBF = Path(__file__).resolve().parent.parent / 'data' / 'raw' / 'osm' / 'idf.osm.pbf'
-URL = 'https://download.geofabrik.de/europe/france/ile-de-france-latest.osm.pbf'
+# Deux miroirs du même extrait : Geofabrik n'est pas joignable depuis les serveurs de GitHub
+URLS = ['https://download.geofabrik.de/europe/france/ile-de-france-latest.osm.pbf',
+        'https://download.openstreetmap.fr/extracts/europe/france/ile_de_france-latest.osm.pbf']
 KINDS = ['super', 'superette', 'boulangerie', 'boucherie', 'primeur', 'special', 'marche']
 SHOPS = {'supermarket': 'super', 'wholesale': None, 'convenience': 'superette', 'grocery': 'superette', 'bakery': 'boulangerie', 'butcher': 'boucherie',
          'seafood': 'boucherie', 'greengrocer': 'primeur', 'farm': 'primeur', 'cheese': 'special', 'deli': 'special', 'frozen_food': 'special',
@@ -26,8 +28,12 @@ BOX = (2.13, 48.67, 2.63, 49.03)
 def download():
     PBF.parent.mkdir(parents=True, exist_ok=True)
     part = PBF.with_suffix('.part')
-    subprocess.run(['curl', '-sSLf', '--retry', '5', '--retry-all-errors', '-o', str(part), URL], check=True)
-    part.replace(PBF)
+    for url in URLS:
+        if subprocess.run(['curl', '-sSLf', '--retry', '2', '--retry-all-errors', '--connect-timeout', '20', '-o', str(part), url]).returncode == 0 and part.stat().st_size > 2e8:
+            print('Extrait OpenStreetMap :', url)
+            part.replace(PBF)
+            return
+    raise SystemExit('Aucun miroir OpenStreetMap ne répond : ancien fichier gardé')
 
 
 def read():
