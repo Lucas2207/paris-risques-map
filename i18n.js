@@ -670,6 +670,7 @@ const STRINGS = {
   srcShops: ["Commerces : © contributeurs OpenStreetMap (ODbL), extrait de Geofabrik", "Shops: © OpenStreetMap contributors (ODbL), Geofabrik extract"],
   placesZones: ["Nombre par zone", "Number by area"],
   placesUpdated: ["Vérification automatique chaque semaine. Données du", "Checked automatically every week. Data as of"],
+  placesUpdatedMonthly: ["Vérification automatique chaque mois. Données du", "Checked automatically every month. Data as of"],
   peopleTooFew: ["Trop peu d’habitants (moins de 500)", "Too few residents (under 500)"],
   axes: ["Grands axes et destinations", "Main routes and destinations"],
   axesRoads: ["Routes : autoroutes et voies rapides", "Roads: motorways and expressways"],

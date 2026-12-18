@@ -1,11 +1,17 @@
 # Mise à jour automatique des commerces, stations-service, bornes, écoles, sites chimiques, sols pollués et prix. Modèle conservé dans le dépôt source ;
-# build_site.py le copie dans le dépôt du site, où il tourne. Chaque lundi : les étapes sont indépendantes, une source en panne
+# build_site.py le copie dans le dépôt du site, où il tourne. Chaque lundi, et le 1er du mois pour les commerces : les étapes sont indépendantes, une source en panne
 # n'empêche pas les autres, et l'ancien fichier reste en place. Les prix ne sont recalculés que s'il y a une nouvelle livraison.
 name: Mise à jour des données
 on:
   schedule:
-    - cron: '41 5 * * 1' # lundi, 5 h 41 UTC
+    - cron: '41 5 * * 1' # lundi, 5 h 41 UTC : tout sauf les commerces
+    - cron: '41 9 1 * *' # le 1er du mois, 9 h 41 UTC : tout, commerces compris
   workflow_dispatch:
+    inputs:
+      commerces:
+        description: Reprendre aussi les commerces
+        type: boolean
+        default: true
 permissions:
   contents: write
   pages: write
@@ -22,7 +28,7 @@ jobs:
       - run: pip install -q shapely numpy osmium
       - name: Commerces (OpenStreetMap)
         id: commerces
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event.schedule == '41 9 1 * *' || inputs.commerces) }}
         run: python -u scripts/maj_commerces.py
       - name: Stations-service et bornes de recharge
         id: energie

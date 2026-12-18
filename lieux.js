@@ -1,5 +1,5 @@
 // Écoles, commerces alimentaires, stations-service et bornes de recharge : points sur la carte (filtrés par type), nombre par arrondissement / commune, quartier ou IRIS, fiches, comparateur.
-// Données : scripts/maj_ecoles.py, maj_commerces.py et maj_energie.py (mises à jour automatiquement chaque semaine).
+// Données : scripts/maj_ecoles.py, maj_commerces.py et maj_energie.py (mises à jour automatiquement chaque semaine, chaque mois pour les commerces).
 const placesPane = map.createPane('places');
 placesPane.style.zIndex = 398;
 placesPane.style.pointerEvents = 'none'; // les clics sont cherchés ci-dessous (point le plus proche), les zones dessous restent cliquables
@@ -68,7 +68,7 @@ function placeSet(cfg) {
   function fillFilters() {
     filters.innerHTML = kinds.map((k) => `<button type="button" class="chip" data-kind="${k}" aria-pressed="${on.has(k)}"><i style="background:${cfg.colors[k]}"></i>${t(key(k))}</button>`).join('');
     const updated = document.getElementById(`${cfg.id}-updated`);
-    if (data) updated.textContent = `${t('placesUpdated')} ${new Date(`${data.maj}T12:00`).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    if (data) updated.textContent = `${t(cfg.monthly ? 'placesUpdatedMonthly' : 'placesUpdated')} ${new Date(`${data.maj}T12:00`).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'long', year: 'numeric' })}.`;
   }
   filters.addEventListener('click', (e) => {
     const button = e.target.closest('[data-kind]');
@@ -142,7 +142,7 @@ placeSet({
     + `${web ? `<br><a href="${escapeHtml(web)}" target="_blank" rel="noopener">${t('website')}</a>` : ''}<br><small>UAI ${escapeHtml(uai)}</small>`,
 });
 placeSet({
-  id: 'shops', file: 'commerces.json', core: ['super', 'superette'], ramp: 'orange',
+  id: 'shops', file: 'commerces.json', monthly: true, core: ['super', 'superette'], ramp: 'orange',
   colors: { super: '#b91c1c', superette: '#f97316', boulangerie: '#ca8a04', boucherie: '#be185d', primeur: '#16a34a', special: '#7c3aed', marche: '#0891b2' },
   shown: ['super', 'superette'],
   popup: ([, , , name, address, hours, osm], types) => `<b>${escapeHtml(name || types)}</b><br>${types}${address ? `<br>${escapeHtml(address)}` : ''}${hours ? `<br>${t('openingHours')} : ${escapeHtml(hours)}` : ''}`
