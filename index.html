@@ -307,6 +307,43 @@
         <p class="note" data-i18n="axesNote"></p>
       </details>
       <details>
+        <summary data-i18n="stations"></summary>
+        <label><input type="checkbox" id="show-stations"> <span data-i18n="stationsLayer"></span></label>
+        <div id="stations-filters" class="chips-filter"></div>
+        <p class="note" id="stations-live" role="status"></p>
+        <label><input type="checkbox" id="stations-zone"> <span data-i18n="stationsZone"></span></label>
+        <p class="note" data-i18n="stationsZoneNote"></p>
+        <label><input type="checkbox" id="show-stations-zones" disabled> <span data-i18n="placesZones"></span></label>
+        <div id="stations-zones-options" hidden>
+          <select id="stations-zones-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="stations-zones-indicator" data-i18n-aria="placesZones"></select>
+        </div>
+        <p class="note" data-i18n="stationsZonesNote"></p>
+        <p class="note" data-i18n="srcStations"></p>
+        <p class="note" id="stations-updated"></p>
+      </details>
+      <details>
+        <summary data-i18n="bornes"></summary>
+        <label><input type="checkbox" id="show-bornes"> <span data-i18n="bornesLayer"></span></label>
+        <div id="bornes-filters" class="chips-filter"></div>
+        <label><input type="checkbox" id="show-bornes-zones" disabled> <span data-i18n="placesZones"></span></label>
+        <div id="bornes-zones-options" hidden>
+          <select id="bornes-zones-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="bornes-zones-indicator" data-i18n-aria="placesZones"></select>
+        </div>
+        <p class="note" data-i18n="bornesZonesNote"></p>
+        <p class="note" data-i18n="srcBornes"></p>
+        <p class="note" id="bornes-updated"></p>
+      </details>
+      <details>
         <summary data-i18n="crisisSummary"></summary>
         <label><input type="checkbox" id="chk-power"> <span data-i18n="power"></span></label>
         <label><input type="checkbox" id="chk-subs"> <span data-i18n="subs"></span></label>
@@ -344,6 +381,8 @@
           <li><a href="https://www.data.gouv.fr/datasets/annuaire-de-leducation" target="_blank" rel="noopener" data-i18n="srcSchools"></a></li>
           <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="srcShops"></a></li>
           <li data-i18n="srcAxes"></li>
+          <li><a href="https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/" target="_blank" rel="noopener" data-i18n="srcStations"></a></li>
+          <li><a href="https://www.data.gouv.fr/datasets/base-nationale-des-irve-data-gouv-infrastructures-de-recharge-pour-vehicules-electriques-donnees-statiques" target="_blank" rel="noopener" data-i18n="srcBornes"></a></li>
           <li data-i18n="srcEnergy"></li>
           <li><a href="https://renass.unistra.fr" target="_blank" rel="noopener" data-i18n="srcQuake"></a></li>
           <li><a href="https://data.iledefrance-mobilites.fr" target="_blank" rel="noopener" data-i18n="srcTransport"></a></li>

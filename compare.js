@@ -157,7 +157,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       const at = (zone) => (zone ? set.counts(...zone) : set.refCounts());
       list.push({ group: t(id), plain: true });
       list.push({ label: t(`${id}All`), values: all.map((c) => now(c, (zone) => at(zone).total)), digits: 0 });
-      set.kinds.forEach((k) => list.push({ label: set.label(k), values: all.map((c) => now(c, (zone) => at(zone)[k])), digits: 0 }));
+      set.columns.forEach((k) => list.push({ label: set.label(k), values: all.map((c) => now(c, (zone) => at(zone)[k])), digits: 0 }));
       list.push({ label: t(`${id}Rate`), values: all.map((c) => now(c, (zone) => (zone ? set.rate(...zone) : set.refRate()))), digits: 1, vs: state.mode !== 'time' });
     });
     // Transports en commun (réseau actuel, indépendant de l'année) : pas pour les IRIS
@@ -221,7 +221,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const notes = [
       single ? t('noQuarterCrime') : '',
       sectors ? t('sectorYearOnly') : (single && state.year !== BASE_YEAR ? t('quarterYearOnly') : t('crimeYears')),
-      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}${housingData ? ` · ${t('srcHousing')}` : ''}${dpeData ? ` · ${t('srcDpe')}` : ''}${priceData ? ` · ${t('srcPrice')}` : ''} · ${t('srcSchools')} · ${t('srcShops')}`,
+      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}${housingData ? ` · ${t('srcHousing')}` : ''}${dpeData ? ` · ${t('srcDpe')}` : ''}${priceData ? ` · ${t('srcPrice')}` : ''} · ${t('srcSchools')} · ${t('srcShops')} · ${t('srcStations')} · ${t('srcBornes')}`,
     ].filter(Boolean).map((n) => `<p class="note">${n}</p>`).join('');
     return `<table class="compare-table"><thead><tr><td></td>${refHead}${head}${trendHead}</tr></thead><tbody>${body}</tbody></table>${notes}`;
   }

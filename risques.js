@@ -21,7 +21,7 @@ const riskApi = {};
   // Couches nationales (cadrage sur la France) et régionales (cadrage sur ~120 km autour de Paris)
   const NATIONAL = ['chk-seveso', 'chk-seveso-zones', 'chk-nuclear', 'chk-nuclear-zones'];
   const REGIONAL = ['chk-power', 'chk-subs', 'chk-lines', 'chk-water', 'chk-pipelines'];
-  const WIDE = [...NATIONAL, ...REGIONAL, 'chk-quake', 'show-air', 'axes-road', 'axes-rail', 'axes-air'];
+  const WIDE = [...NATIONAL, ...REGIONAL, 'chk-quake', 'show-air', 'axes-road', 'axes-rail', 'axes-air', 'show-stations', 'show-bornes'];
   // [identifiant de case, groupe, clé du libellé]
   const DEFS = [
     ['chk-flood25', 'naturalRisks', 'flood25'], ['chk-flood100', 'naturalRisks', 'flood100'], ['chk-flood1000', 'naturalRisks', 'flood1000'],
@@ -160,6 +160,7 @@ const riskApi = {};
   const buildOnce = (id) => { building[id] = building[id] || builderOf(id)(); return building[id]; };
 
   riskApi.mask = () => { map.getPane('mask').style.opacity = WIDE.some((key) => checkbox(key).checked) ? 0 : 1; };
+  ['show-stations', 'show-bornes'].forEach((id) => checkbox(id).addEventListener('change', () => riskApi.mask()));
   const fitted = {};
   async function apply(id) {
     const on = checkbox(id).checked;

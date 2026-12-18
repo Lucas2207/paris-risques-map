@@ -41,7 +41,7 @@ const COMMUNE_STYLE = { color: '#34495e', weight: 1.4, fillColor: '#4a78c2', fil
 const HOVER_STYLE = { weight: 3, fillOpacity: 0.18 };
 const checkbox = (id) => document.getElementById(id);
 // Couches qui colorent des zones avec zoneLayer (logement.js)
-const ZONE_LAYERS = ['show-housing', 'show-dpe', 'show-price', 'show-schools-zones', 'show-shops-zones'];
+const ZONE_LAYERS = ['show-housing', 'show-dpe', 'show-price', 'show-schools-zones', 'show-shops-zones', 'show-stations-zones', 'show-bornes-zones'];
 // Lignes de légende ajoutées par d'autres fichiers : fonctions qui renvoient du HTML
 const legendExtras = [];
 // Remplaçable par une couche thématique (voir population.js et criminalite.js)

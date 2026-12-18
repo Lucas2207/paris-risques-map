@@ -396,3 +396,5 @@ path.leaflet-interactive:focus { outline: none; }
 .axis-label.rail span { background: #1d4ed8; }
 .axis-label.rail.r2 span { background: #334155; }
 .commune-card .facts .vs { white-space: normal; }
+.fuel-out { color: #dc2626; }
+:root[data-theme="dark"] .fuel-out { color: #ff8a8a; }

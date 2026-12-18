@@ -1,4 +1,4 @@
-# Mise à jour automatique des commerces, écoles, sites chimiques, sols pollués et prix. Modèle conservé dans le dépôt source ;
+# Mise à jour automatique des commerces, stations-service, bornes, écoles, sites chimiques, sols pollués et prix. Modèle conservé dans le dépôt source ;
 # build_site.py le copie dans le dépôt du site, où il tourne. Chaque lundi : les étapes sont indépendantes, une source en panne
 # n'empêche pas les autres, et l'ancien fichier reste en place. Les prix ne sont recalculés que s'il y a une nouvelle livraison.
 name: Mise à jour des données
@@ -24,6 +24,10 @@ jobs:
         id: commerces
         if: ${{ !cancelled() }}
         run: python -u scripts/maj_commerces.py
+      - name: Stations-service et bornes de recharge
+        id: energie
+        if: ${{ !cancelled() }}
+        run: python -u scripts/maj_energie.py
       - name: Écoles
         id: ecoles
         if: ${{ !cancelled() }}
@@ -45,7 +49,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/processed
           git diff --cached --quiet && exit 0
-          git commit -m 'Mise à jour automatique : commerces, écoles, sites chimiques, prix'
+          git commit -m 'Mise à jour automatique : commerces, stations, bornes, écoles, sites chimiques, prix'
           git pull --rebase
           git push
           # Un envoi fait par une action ne relance pas GitHub Pages tout seul
