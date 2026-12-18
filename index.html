@@ -114,6 +114,55 @@
         </div>
       </details>
       <details>
+        <summary data-i18n="price"></summary>
+        <label><input type="checkbox" id="show-price" disabled> <span data-i18n="priceLayer"></span></label>
+        <div id="price-options" hidden>
+          <select id="price-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="price-indicator" data-i18n-aria="priceLayer"></select>
+          <p class="note" id="price-rent-note" data-i18n="priceRentScale" hidden></p>
+          <p class="note" data-i18n="priceNote"></p>
+        </div>
+        <p class="note" data-i18n="srcPrice"></p>
+      </details>
+      <details>
+        <summary data-i18n="schools"></summary>
+        <label><input type="checkbox" id="show-schools"> <span data-i18n="schoolsLayer"></span></label>
+        <div id="schools-filters" class="chips-filter"></div>
+        <label><input type="checkbox" id="show-schools-zones" disabled> <span data-i18n="placesZones"></span></label>
+        <div id="schools-zones-options" hidden>
+          <select id="schools-zones-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="schools-zones-indicator" data-i18n-aria="placesZones"></select>
+          <p class="note" data-i18n="schoolsZonesNote"></p>
+        </div>
+        <p class="note" data-i18n="srcSchools"></p>
+        <p class="note" id="schools-updated"></p>
+      </details>
+      <details>
+        <summary data-i18n="shops"></summary>
+        <label><input type="checkbox" id="show-shops"> <span data-i18n="shopsLayer"></span></label>
+        <div id="shops-filters" class="chips-filter"></div>
+        <label><input type="checkbox" id="show-shops-zones" disabled> <span data-i18n="placesZones"></span></label>
+        <div id="shops-zones-options" hidden>
+          <select id="shops-zones-level">
+            <option value="communes" data-i18n="housingByCommune"></option>
+            <option value="quartiers" data-i18n="byQuarter"></option>
+            <option value="secteurs" data-i18n="bySector"></option>
+          </select>
+          <select id="shops-zones-indicator" data-i18n-aria="placesZones"></select>
+          <p class="note" data-i18n="shopsZonesNote"></p>
+        </div>
+        <p class="note" data-i18n="srcShops"></p>
+        <p class="note" id="shops-updated"></p>
+      </details>
+      <details>
         <summary data-i18n="policeZones"></summary>
         <label><input type="checkbox" id="show-police"> <span data-i18n="police"></span></label>
       </details>
@@ -229,6 +278,9 @@
         <label><input type="checkbox" id="chk-seveso"> <span data-i18n="seveso"></span></label>
         <label><input type="checkbox" id="chk-seveso-zones"> <span data-i18n="sevesoZones"></span></label>
         <label><input type="checkbox" id="chk-pipelines"> <span data-i18n="pipelines"></span></label>
+        <label><input type="checkbox" id="chk-chemical"> <span data-i18n="chemical"></span></label>
+        <label><input type="checkbox" id="chk-soil"> <span data-i18n="soil"></span></label>
+        <p class="note" data-i18n="chemicalNote"></p>
         <p class="note" data-i18n="industrialNote"></p>
       </details>
       <h3 class="group" data-i18n="groupMove"></h3>
@@ -246,6 +298,14 @@
         <p class="note" id="transport-note"></p>
       </details>
       <h3 class="group" data-i18n="groupCrisis"></h3>
+      <details>
+        <summary data-i18n="axes"></summary>
+        <label><input type="checkbox" id="axes-road"> <span data-i18n="axesRoads"></span></label>
+        <label><input type="checkbox" id="axes-rail"> <span data-i18n="axesRails"></span></label>
+        <label><input type="checkbox" id="axes-air"> <span data-i18n="axesAir"></span></label>
+        <button type="button" id="axes-wide" class="action" data-i18n="axesWide"></button>
+        <p class="note" data-i18n="axesNote"></p>
+      </details>
       <details>
         <summary data-i18n="crisisSummary"></summary>
         <label><input type="checkbox" id="chk-power"> <span data-i18n="power"></span></label>
@@ -278,6 +338,12 @@
           <li><a href="https://carto.bruitparif.fr" target="_blank" rel="noopener" data-i18n="srcNoise"></a></li>
           <li><a href="https://www.data.gouv.fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024" target="_blank" rel="noopener" data-i18n="srcAccidents"></a></li>
           <li><a href="https://www.georisques.gouv.fr" target="_blank" rel="noopener" data-i18n="srcSeveso"></a></li>
+          <li><a href="https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees" target="_blank" rel="noopener" data-i18n="srcPriceSale"></a></li>
+          <li><a href="https://www.data.gouv.fr/datasets/carte-des-loyers-indicateurs-de-loyers-dannonce-par-commune-en-2025" target="_blank" rel="noopener" data-i18n="srcPriceRent"></a></li>
+          <li><a href="https://opendata.paris.fr/explore/dataset/logement-encadrement-des-loyers/" target="_blank" rel="noopener" data-i18n="srcPriceCap"></a></li>
+          <li><a href="https://www.data.gouv.fr/datasets/annuaire-de-leducation" target="_blank" rel="noopener" data-i18n="srcSchools"></a></li>
+          <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="srcShops"></a></li>
+          <li data-i18n="srcAxes"></li>
           <li data-i18n="srcEnergy"></li>
           <li><a href="https://renass.unistra.fr" target="_blank" rel="noopener" data-i18n="srcQuake"></a></li>
           <li><a href="https://data.iledefrance-mobilites.fr" target="_blank" rel="noopener" data-i18n="srcTransport"></a></li>
@@ -356,12 +422,15 @@
   <script src="noise.js"></script>
   <script src="logement.js"></script>
   <script src="dpe.js"></script>
+  <script src="prix.js"></script>
+  <script src="lieux.js"></script>
   <script src="accidents.js"></script>
   <script src="water.js"></script>
   <script src="commune.js"></script>
   <script src="compare.js"></script>
   <script src="transport.js"></script>
   <script src="risques.js"></script>
+  <script src="axes.js"></script>
   <script src="split.js"></script>
   <script src="country.js"></script>
   <script src="address.js"></script>

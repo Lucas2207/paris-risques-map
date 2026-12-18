@@ -1,0 +1,52 @@
+# Mise à jour automatique des commerces, écoles, sites chimiques, sols pollués et prix. Modèle conservé dans le dépôt source ;
+# build_site.py le copie dans le dépôt du site, où il tourne. Chaque lundi : les étapes sont indépendantes, une source en panne
+# n'empêche pas les autres, et l'ancien fichier reste en place. Les prix ne sont recalculés que s'il y a une nouvelle livraison.
+name: Mise à jour des données
+on:
+  schedule:
+    - cron: '41 5 * * 1' # lundi, 5 h 41 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: maj-donnees
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q shapely numpy osmium
+      - name: Commerces (OpenStreetMap)
+        id: commerces
+        if: ${{ !cancelled() }}
+        run: python -u scripts/maj_commerces.py
+      - name: Écoles
+        id: ecoles
+        if: ${{ !cancelled() }}
+        run: python -u scripts/maj_ecoles.py
+      - name: Sites chimiques et sols pollués
+        id: chimie
+        if: ${{ !cancelled() }}
+        run: python -u scripts/maj_chimie.py
+      - name: Prix au m²
+        id: prix
+        if: ${{ !cancelled() }}
+        run: python -u scripts/maj_prix.py
+      - name: Publier
+        if: ${{ !cancelled() && contains(join(steps.*.outputs.change, ' '), 'oui') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/processed
+          git diff --cached --quiet && exit 0
+          git commit -m 'Mise à jour automatique : commerces, écoles, sites chimiques, prix'
+          git pull --rebase
+          git push
+          # Un envoi fait par une action ne relance pas GitHub Pages tout seul
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

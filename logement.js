@@ -97,15 +97,18 @@ const housingDetails = (level, code) => (housingData && housingOf(level, code)
 // ---- Couches de carte par zone (logement, DPE) ------------------------------------------------
 // Une couche = arrondissements / communes (couleur des communes), quartiers ou IRIS (calque à part), au choix ;
 // une seule couche de couleur à la fois sur la carte.
-const COLOR_LAYERS = ['show-pop', 'show-crime', 'show-air', 'show-noise', 'show-housing', 'show-dpe'];
-const RECOLOR_COMMUNES = ['show-pop', 'show-crime', 'show-housing', 'show-dpe']; // couches qui colorent elles-mêmes les communes
+const COLOR_LAYERS = ['show-pop', 'show-crime', 'show-air', 'show-noise', ...ZONE_LAYERS];
+const RECOLOR_COMMUNES = ['show-pop', 'show-crime', ...ZONE_LAYERS]; // couches qui colorent elles-mêmes les communes
 const RAMPS = {
   // De plus en plus foncé et opaque : les valeurs basses laissent voir les rues, les fortes ressortent
   purple: ['rgba(188,189,220,0.08)', 'rgba(158,154,200,0.18)', 'rgba(128,125,186,0.28)', 'rgba(106,81,163,0.37)', 'rgba(84,39,143,0.45)', 'rgba(74,20,134,0.52)', 'rgba(63,0,125,0.60)'],
   red: ['rgba(254,224,210,0.08)', 'rgba(252,187,161,0.18)', 'rgba(252,146,114,0.28)', 'rgba(251,106,74,0.37)', 'rgba(239,59,44,0.45)', 'rgba(203,24,29,0.52)', 'rgba(153,0,13,0.60)'],
+  teal: ['rgba(204,236,230,0.08)', 'rgba(153,216,201,0.20)', 'rgba(102,194,164,0.30)', 'rgba(44,162,95,0.40)', 'rgba(0,124,104,0.48)', 'rgba(0,88,84,0.56)', 'rgba(0,56,62,0.66)'],
+  blue: ['rgba(222,235,247,0.08)', 'rgba(158,202,225,0.20)', 'rgba(107,174,214,0.30)', 'rgba(66,146,198,0.40)', 'rgba(33,113,181,0.48)', 'rgba(8,81,156,0.55)', 'rgba(8,48,107,0.63)'],
+  orange: ['rgba(254,237,222,0.08)', 'rgba(253,208,162,0.22)', 'rgba(253,174,107,0.32)', 'rgba(253,141,60,0.42)', 'rgba(241,105,19,0.48)', 'rgba(217,72,1,0.55)', 'rgba(140,45,4,0.63)'],
   green: ['rgba(229,245,224,0.08)', 'rgba(199,233,192,0.18)', 'rgba(161,217,155,0.28)', 'rgba(116,196,118,0.37)', 'rgba(65,171,93,0.45)', 'rgba(35,139,69,0.52)', 'rgba(0,90,50,0.60)'],
 };
-const RAMP_BORDER = { purple: 'rgba(63,0,125,0.35)', red: 'rgba(153,0,13,0.35)', green: 'rgba(0,90,50,0.35)' };
+const RAMP_BORDER = { purple: 'rgba(63,0,125,0.35)', red: 'rgba(153,0,13,0.35)', green: 'rgba(0,90,50,0.35)', teal: 'rgba(0,56,62,0.35)', blue: 'rgba(8,48,107,0.35)', orange: 'rgba(140,45,4,0.35)' };
 
 // Fenêtre d'un IRIS : population, logement et DPE
 function sectorPopup(p) {
@@ -117,6 +120,7 @@ function sectorPopup(p) {
     + `${t('inhabitants')} (2022) : ${number(p.population)}<br>${t('area')} : ${number(p.superficie, 2)} km²<br>`
     + housingDetails('iris', p.code)
     + (typeof dpeDetails === 'function' ? dpeDetails('iris', p.code) : '')
+    + priceDetails('iris', p.code) + placeDetails('iris', p.code)
     + `<div class="row">${compareButton(`s:${p.code}`)}</div>`;
 }
 

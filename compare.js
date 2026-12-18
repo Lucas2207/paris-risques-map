@@ -35,14 +35,14 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     crimeAt: (indicator, year) => (crimeData.annees.includes(year) ? crimeData.communes[p.NISCODE][indicator][crimeData.annees.indexOf(year)] : null),
     stops: () => stopsOf('communes', p.NISCODE),
     housing: () => housingOf('communes', p.NISCODE),
-    dpe: () => dpeOf('communes', p.NISCODE),
+    dpe: () => dpeOf('communes', p.NISCODE), zone: ['communes', p.NISCODE],
   });
   const quarterTerritory = (feature) => {
     const p = feature.properties;
     return {
       id: `q:${p.code}`, type: 'quarter', code: p.code, name: () => quarterName(p), feature: () => feature, commune: communeOfQuarter(p),
       searchNames: Object.values(p.noms), area: p.superficie, popAt: (year) => (year === BASE_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null, stops: () => stopsOf('quartiers', String(p.code)), housing: () => housingOf('quartiers', p.code), dpe: () => dpeOf('quartiers', p.code),
+      crimeAt: () => null, stops: () => stopsOf('quartiers', String(p.code)), housing: () => housingOf('quartiers', p.code), dpe: () => dpeOf('quartiers', p.code), zone: ['quartiers', p.code],
     };
   };
   const sectorTerritory = (feature) => {
@@ -50,7 +50,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     return {
       id: `s:${p.code}`, type: 'sector', code: p.code, name: () => p.nom[lang] || p.nom.fr, feature: () => feature, commune: p.commune,
       searchNames: [p.nom.fr, p.code], area: p.superficie, popAt: (year) => (year === SECTOR_YEAR ? p.population : null), density: p.densite,
-      crimeAt: () => null, stops: () => null, housing: () => housingOf('iris', p.code), dpe: () => dpeOf('iris', p.code),
+      crimeAt: () => null, stops: () => null, housing: () => housingOf('iris', p.code), dpe: () => dpeOf('iris', p.code), zone: ['iris', p.code],
     };
   };
   const regionTerritory = () => ({
@@ -137,6 +137,29 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
       list.push({ label: t('dpeCountShort'), values: all.map((c) => (state.mode === 'time' && c.year !== lastYear ? null : c.territory.dpe?.()?.n ?? null)), digits: 0 });
       Object.keys(DPE_INDICATORS).forEach((key) => list.push({ label: t(`dind_${key}`), values: all.map((c) => dpeAt(c, key)), digits: DPE_INDICATORS[key].pct ? 1 : 0 }));
     }
+    // Prix, écoles, commerces : chiffres actuels ; dans le temps, seulement dans la dernière colonne
+    const newest = Math.max(...cols.map((c) => c.year));
+    const now = (c, fn) => (state.mode === 'time' && c.year !== newest ? null : fn(c.territory.zone));
+    if (priceData) {
+      const sale = (zone) => (zone ? priceOf(...zone) : priceRef());
+      list.push({ group: state.mode === 'time' ? t('price') : `${t('price')} (${pricePeriod()})`, plain: true });
+      if (state.mode === 'time') list.push({ label: t('pind_sale'), values: all.map((c) => { const [table, code] = c.territory.zone || ['ensembles', avgPc() ? 'pc' : 'paris']; return priceData.series[table]?.[String(code)]?.[priceData.annees.indexOf(c.year)] ?? null; }), digits: 0, trend: true });
+      else list.push({ label: t('pind_sale'), values: all.map((c) => sale(c.territory.zone)?.app ?? null), digits: 0, vs: true });
+      list.push({ label: t('pind_evolution'), values: all.map((c) => now(c, (zone) => evolution(sale(zone)))), digits: 1 });
+      const communesOnly = cols.every((c) => !c.territory.zone || c.territory.zone[0] === 'communes');
+      ['rent', 'rentSmall', 'rentBig'].forEach((key) => {
+        if (cols.every((c) => !c.territory.zone || c.territory.zone[0] === 'iris')) return;
+        list.push({ label: t(`pind_${key}${communesOnly ? '' : '_ref'}`), values: all.map((c) => now(c, (zone) => (zone ? PRICE_INDICATORS[key].value(...zone) : null))), digits: 1 });
+      });
+    }
+    Object.entries(placeSets).forEach(([id, set]) => {
+      if (!set.data()) return;
+      const at = (zone) => (zone ? set.counts(...zone) : set.refCounts());
+      list.push({ group: t(id), plain: true });
+      list.push({ label: t(`${id}All`), values: all.map((c) => now(c, (zone) => at(zone).total)), digits: 0 });
+      set.kinds.forEach((k) => list.push({ label: set.label(k), values: all.map((c) => now(c, (zone) => at(zone)[k])), digits: 0 }));
+      list.push({ label: t(`${id}Rate`), values: all.map((c) => now(c, (zone) => (zone ? set.rate(...zone) : set.refRate()))), digits: 1, vs: state.mode !== 'time' });
+    });
     // Transports en commun (réseau actuel, indépendant de l'année) : pas pour les IRIS
     if (stopStats && cols.some((c) => c.territory.type !== 'sector')) {
       const stop = (c, k) => c.territory.stops?.()?.[k] ?? null;
@@ -198,7 +221,7 @@ let pickTerritory = () => false; // remplacé ici ; appelé par les noms cliquab
     const notes = [
       single ? t('noQuarterCrime') : '',
       sectors ? t('sectorYearOnly') : (single && state.year !== BASE_YEAR ? t('quarterYearOnly') : t('crimeYears')),
-      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}${housingData ? ` · ${t('srcHousing')}` : ''}${dpeData ? ` · ${t('srcDpe')}` : ''}`,
+      t(sectors ? 'compareCareSectors' : 'compareCare'), crimeData ? t('crimeNote') : '', stopStats ? t('stopsNote') : '', `${t('srcPop')} · ${t('srcQuarters')}${sectors ? ` · ${t('srcSectors')}` : ''} · ${t('srcCrime')}${housingData ? ` · ${t('srcHousing')}` : ''}${dpeData ? ` · ${t('srcDpe')}` : ''}${priceData ? ` · ${t('srcPrice')}` : ''} · ${t('srcSchools')} · ${t('srcShops')}`,
     ].filter(Boolean).map((n) => `<p class="note">${n}</p>`).join('');
     return `<table class="compare-table"><thead><tr><td></td>${refHead}${head}${trendHead}</tr></thead><tbody>${body}</tbody></table>${notes}`;
   }

@@ -72,7 +72,7 @@ const crimeReady = new Promise((resolve) => { crimeReadyResolve = resolve; });
       if (!checkbox('show-communes').checked) checkbox('show-communes').click();
     } else {
       styleFor = () => COMMUNE_STYLE;
-      if (!['show-pop', 'show-housing', 'show-dpe'].some((id) => checkbox(id).checked)) mapLegend.setTheme();
+      if (!['show-pop', ...ZONE_LAYERS].some((id) => checkbox(id).checked)) mapLegend.setTheme();
     }
     refreshCommunes();
   }

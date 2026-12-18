@@ -40,6 +40,10 @@ const getJson = (file) => fetch(DATA + file).then((r) => {
 const COMMUNE_STYLE = { color: '#34495e', weight: 1.4, fillColor: '#4a78c2', fillOpacity: 0.04 };
 const HOVER_STYLE = { weight: 3, fillOpacity: 0.18 };
 const checkbox = (id) => document.getElementById(id);
+// Couches qui colorent des zones avec zoneLayer (logement.js)
+const ZONE_LAYERS = ['show-housing', 'show-dpe', 'show-price', 'show-schools-zones', 'show-shops-zones'];
+// Lignes de légende ajoutées par d'autres fichiers : fonctions qui renvoient du HTML
+const legendExtras = [];
 // Remplaçable par une couche thématique (voir population.js et criminalite.js)
 let styleFor = () => COMMUNE_STYLE;
 // allCommunes : les 142 (20 arrondissements + 122 communes de petite couronne) ; communes : celles du territoire choisi
@@ -150,6 +154,7 @@ function quarterPopup(p) {
     + `${commune ? `${policeHtml(commune.properties.POLICEZONE)}<br>` : ''}<small>${t('srcQuarters')}</small><br>`
     + (typeof housingDetails === 'function' ? housingDetails('quartiers', p.code) : '')
     + (typeof dpeDetails === 'function' ? dpeDetails('quartiers', p.code) : '')
+    + priceDetails('quartiers', p.code) + placeDetails('quartiers', p.code)
     + `<div class="row">${compareButton(`q:${p.code}`)}`
     + `${commune ? `<button type="button" class="action" data-commune="${commune.properties.NISCODE}">${t('zoomCommune')}</button>` : ''}</div>`;
 }

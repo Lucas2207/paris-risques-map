@@ -52,7 +52,7 @@ select, input[type="search"] { width: 100%; margin: 3px 0; padding: 5px 6px; bor
 
 /* Fiche de commune */
 .commune-card { position: absolute; z-index: 1000; right: 12px; top: 12px; width: 330px; max-height: calc(100% - 130px); overflow: auto; padding: 12px 14px; font-size: 13px; }
-.facts { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 8px 0; }
+.facts { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, auto); gap: 3px 10px; margin: 8px 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; text-align: right; font-weight: 600; }
 .police { margin: 6px 0 8px; line-height: 1.5; }
@@ -383,3 +383,16 @@ path.leaflet-interactive:focus { outline: none; }
 :root { --dots: radial-gradient(circle at 2px 2px, var(--hatch-line) 1.2px, transparent 1.3px) 0 0 / 5px 5px; }
 .dot-mark { fill: var(--hatch-line); }
 .hatch-line { stroke: var(--hatch-line); stroke-width: 2.4; }
+
+/* Écoles et commerces : filtres par type ; grands axes : étiquettes de destination */
+.chips-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; opacity: .6; }
+.chip[aria-pressed="true"] { background: var(--field); color: var(--text); opacity: 1; }
+.chip i, .dot-key { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.dot-key { margin-right: 5px; }
+#map.on-place, #map.on-place .leaflet-interactive { cursor: pointer; }
+.axis-label span { display: flex; align-items: center; justify-content: center; gap: 3px; height: 100%; white-space: nowrap; font-size: 11px; color: #fff; background: #b91c1c; border: 1.5px solid #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.axis-label.route.r2 span { background: #c2410c; }
+.axis-label.rail span { background: #1d4ed8; }
+.axis-label.rail.r2 span { background: #334155; }
+.commune-card .facts .vs { white-space: normal; }

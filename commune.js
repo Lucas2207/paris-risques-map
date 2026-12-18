@@ -4,7 +4,7 @@
   const highlight = L.layerGroup().addTo(map);
   let year = 2025;
   let metric = 'rate';
-  const open = { stats: false, housing: false, dpe: false, crime: false, transport: false, air: false, water: false, risks: false };
+  const open = { stats: false, housing: false, dpe: false, price: false, schools: false, shops: false, crime: false, transport: false, air: false, water: false, risks: false };
   let factFilter = 'all';
 
   const current = () => communes.find((c) => c.properties.NISCODE === selectedCommune);
@@ -101,6 +101,9 @@
       + section('stats', t('statistics'), statsSection(p))
       + section('housing', `${t('housing')} (${HOUSING_YEAR})`, housingData ? housingHtml(housingOf('communes', p.NISCODE), housingRef()) : '')
       + section('dpe', t('dpe'), dpeData ? dpeHtml(dpeOf('communes', p.NISCODE), dpeRef()) : '')
+      + section('price', t('price'), priceHtml('communes', p.NISCODE))
+      + section('schools', `${t('schools')}${placeSets.schools.data() ? ` (${number(placeSets.schools.counts('communes', p.NISCODE).total)})` : ''}`, population ? placeSets.schools.html('communes', p.NISCODE) : '')
+      + section('shops', `${t('shops')}${placeSets.shops.data() ? ` (${number(placeSets.shops.counts('communes', p.NISCODE).total)})` : ''}`, population ? placeSets.shops.html('communes', p.NISCODE) : '')
       + section('crime', t('crime'), crimeSection(p))
       + section('transport', t('transportStops'), stopsHtml(stopsOf('communes', p.NISCODE), p.AREA / 1e6, 'arrets_par_commune.csv'))
       + section('air', t('air'), airSection())
@@ -163,5 +166,5 @@
   Promise.all([crimeReady, populationReady, contactsReady]).then(render).catch(console.error);
   stopsReady.then(render);
   housingReady.then(render).catch(console.error);
-  dpeReady.then(render).catch(console.error);
+  [dpeReady, priceReady, placeSets.schools.ready, placeSets.shops.ready].forEach((ready) => ready.then(render).catch(console.error));
 })();

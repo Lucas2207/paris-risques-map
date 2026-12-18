@@ -49,6 +49,7 @@ const mapLegend = (() => {
         + row('fill-outside', 'legendOutside')
         + (typeof transportLegend === 'function' ? transportLegend() : []).map(([color, label, kind = '']) => `<div><i class="swatch transport ${kind}" style="border-color:${color}"></i><span>${label}</span></div>`).join('')
         + (typeof riskLegend === 'function' ? riskLegend() : '')
+        + legendExtras.map((lines) => lines()).join('')
         + (checkbox('show-hubs').checked ? `<div><i class="swatch hub-key">🚆︎</i><span>${t('station')}</span></div><div><i class="swatch hub-key">✈︎</i><span>${t('airport')}</span></div><div><i class="swatch hub-key">⚓︎</i><span>${t('portLegend')}</span></div>` : '')
         + theme);
   }
