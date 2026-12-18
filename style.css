@@ -398,3 +398,4 @@ path.leaflet-interactive:focus { outline: none; }
 .commune-card .facts .vs { white-space: normal; }
 .fuel-out { color: #dc2626; }
 :root[data-theme="dark"] .fuel-out { color: #ff8a8a; }
+#map.axes-far .hub.airport span { transform: scale(.62); }

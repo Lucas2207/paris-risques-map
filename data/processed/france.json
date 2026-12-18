@@ -42,13 +42,13 @@
  "air": {
   "passagers_millions": 210.5,
   "date_passagers": "2025",
-  "source": "Union des aéroports français (UAF), d’après la presse",
-  "url": "https://www.banquedesterritoires.fr/les-aeroports-francais-ont-subi-un-decrochage-en-2025",
-  "verifie": false,
+  "source": "Union des aéroports français (UAF), résultats 2025",
+  "url": "https://www.aeroport.fr/system/files/2026-04/Resultats_d_activite_des_aeroports_francais_2025.DEFpdf.pdf",
+  "verifie": true,
   "carte": {
-   "aérodrome": 290,
-   "civil": 122,
-   "militaire": 29
+   "civil": 123,
+   "militaire": 25,
+   "aérodrome": 289
   }
  },
  "ports": {

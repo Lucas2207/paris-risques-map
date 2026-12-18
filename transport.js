@@ -2,6 +2,8 @@
 const hubs = { stations: [], airports: [], ports: [] }; // utilisé aussi par labels.js
 const hubsReady = Promise.all([getJson('transport/gares.geojson'), getJson('transport/aeroports_fr.geojson'), getJson('transport/ports.geojson')])
   .then(([stations, airports, ports]) => { hubs.stations = stations.features; hubs.airports = airports.features; hubs.ports = ports.features; });
+// Piste la plus longue : [longueur en m, 'dur' | 'herbe' | '', 1 si contrôlée avec l'IGN, nombre de pistes] (scripts/pistes.py)
+const runwayText = (r) => (r ? `${t('runway')} : <b>${number(r[0])} m</b>${r[1] ? ` (${t(`surface_${r[1]}`)})` : ''}${r[2] ? '' : ` – ${t('toConfirm')}`}<br>` : '');
 let transportLegend = () => [];
 
 (() => {
@@ -98,7 +100,7 @@ let transportLegend = () => [];
     const add = (feature, options, kindLabel) => {
       const [lon, lat] = feature.geometry.coordinates;
       L.marker([lat, lon], { icon: options, title: feature.properties.names[lang], zIndexOffset: 500 })
-        .bindPopup(() => `<b>${feature.properties.names[lang]}</b><br>${t(kindLabel)}${feature.properties.icao ? ` (${feature.properties.icao})` : ''}${feature.properties.type === 'maritime' || feature.properties.type === 'intérieur' ? `<br><small>${t('portPoint')}</small>` : ''}`).addTo(hubGroup);
+        .bindPopup(() => `<b>${feature.properties.names[lang]}</b><br>${t(kindLabel)}${feature.properties.icao ? ` (${feature.properties.icao})` : ''}${feature.properties.usage ? `<br>${feature.properties.usage[lang]}` : ''}${feature.properties.piste ? `<br>${runwayText(feature.properties.piste)}` : ''}${feature.properties.type === 'maritime' || feature.properties.type === 'intérieur' ? `<br><small>${t('portPoint')}</small>` : ''}`).addTo(hubGroup);
     };
     if (map.getZoom() >= 10.5) hubs.stations.forEach((f) => add(f, icon('station', '🚆︎', map.getZoom() >= 13 ? 20 : 15), 'station'));
     // Aéroports de toute la France : les aérodromes légers seulement à partir de l'échelle régionale
