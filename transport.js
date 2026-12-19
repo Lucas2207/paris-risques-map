@@ -130,7 +130,7 @@ let transportLegend = () => [];
   async function showLine(value) {
     select.value = value;
     const focus = await render();
-    if (focus) map.fitBounds(focus, framing());
+    if (focus) reveal(focus, true);
     mapLegend.refresh();
   }
 
@@ -159,13 +159,7 @@ let transportLegend = () => [];
   onLanguage(() => { fillSelect(); drawHubs(); update(); });
 
   fillSelect().catch(console.error);
-  // Première vue : la Région et les aéroports
-  Promise.all([hubsReady, regionReady]).then(([, region]) => {
-    drawHubs();
-    const bounds = L.geoJSON(region).getBounds();
-    // Première vue : Paris seul (Orly et Roissy sont à 13 et 23 km)
-    setTimeout(() => { if (!selectedCommune) map.fitBounds(bounds, framing()); }, 300);
-  }).catch(console.error);
+  hubsReady.then(drawHubs).catch(console.error);
   getJson('transport/info.json').then((info) => {
     const note = document.getElementById('transport-note');
     const write = () => { note.textContent = `${t('stibValidity')} ${new Date(info.traces_maj).toLocaleDateString(LOCALES[lang])}.`; };

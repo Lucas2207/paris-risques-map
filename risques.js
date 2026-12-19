@@ -5,7 +5,6 @@ const riskApi = {};
 
 (() => {
   const FRANCE = L.latLngBounds([41.3, -5.2], [51.1, 9.6]);
-  const AROUND = L.latLngBounds([47.8, 0.8], [49.9, 4.2]); // emprise des couches OpenStreetMap et des canalisations (~120 km)
   // Scénarios du TRI : fréquent (10-30 ans), moyen (100-300 ans), extrême (~1 000 ans) ; mêmes clés que la carte de Bruxelles
   const FLOOD = { 25: ['#08519c', 'T_freq'], 100: ['#3182bd', 'T_moy'], 1000: ['#9ecae1', 'T_ext'] };
   const UNDERGROUND = { carriere: ['#8c510a', 'quarries'], gypse: ['#bf812d', 'gypsum'] };
@@ -19,7 +18,7 @@ const riskApi = {};
   const SOIL = '#a16207';
   const FUEL = '#dc2626';
   const VOLT = (kv) => (kv >= 380 ? '#5b21b6' : kv >= 220 ? '#8b5cf6' : '#c4b5fd');
-  // Couches nationales (cadrage sur la France) et régionales (cadrage sur ~120 km autour de Paris)
+  // Couches nationales et régionales (~120 km autour de Paris) : elles retirent le voile gris hors du territoire
   const NATIONAL = ['chk-seveso', 'chk-seveso-zones', 'chk-nuclear', 'chk-nuclear-zones'];
   const REGIONAL = ['chk-power', 'chk-subs', 'chk-lines', 'chk-water', 'chk-pipelines'];
   const WIDE = [...NATIONAL, ...REGIONAL, 'chk-quake', 'show-air', 'axes-road', 'axes-rail', 'axes-air', 'show-stations', 'show-bornes'];
@@ -182,7 +181,6 @@ const riskApi = {};
 
   riskApi.mask = () => { map.getPane('mask').style.opacity = WIDE.some((key) => checkbox(key).checked) ? 0 : 1; };
   ['show-stations', 'show-bornes'].forEach((id) => checkbox(id).addEventListener('change', () => riskApi.mask()));
-  const fitted = {};
   async function apply(id) {
     const on = checkbox(id).checked;
     if (on && !layers[id]) layers[id] = await buildOnce(id);
@@ -197,8 +195,6 @@ const riskApi = {};
     }
     // Étendues dans l'ordre : les aléas faibles dessous, les élevés dessus
     [1000, 100, 25].forEach((level) => { const layer = layers[`chk-flood${level}`]; if (layer && map.hasLayer(layer)) layer.bringToFront(); });
-    if (on && NATIONAL.includes(id) && !fitted.france && !selectedCommune) { fitted.france = true; map.fitBounds(FRANCE, { padding: [20, 20] }); }
-    if (on && REGIONAL.includes(id) && !fitted.around && !selectedCommune) { fitted.around = true; map.fitBounds(AROUND, { padding: [20, 20] }); }
     // Hors de Paris, le voile qui grise l'extérieur de la ville serait gênant
     riskApi.mask();
     mapLegend.refresh();
@@ -214,7 +210,7 @@ const riskApi = {};
     if (checkbox('chk-quake').checked) await apply('chk-quake');
   });
   checkbox('chk-quake').addEventListener('change', (e) => { quakeMin.hidden = !e.target.checked; });
-  document.getElementById('see-belgium').addEventListener('click', () => map.fitBounds(FRANCE, { padding: [20, 20] }));
+  document.querySelectorAll('[data-see-france]').forEach((button) => button.addEventListener('click', () => map.fitBounds(FRANCE, { padding: [20, 20] })));
 
   // Légende : seulement les couches affichées
   riskLegend = () => {

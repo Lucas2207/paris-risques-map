@@ -18,7 +18,6 @@
     get dir() { return petiteCouronne ? 'atmostreet_pc' : 'atmostreet'; },
   };
   let streetPixels; // { key, ctx, width, height } image courante lue pour l'infobulle
-  let GRID_BOUNDS; // emprise de la grille de 1 km, calculée au chargement
   const COLORS = ['#fff7bc', '#fec44f', '#fe9929', '#d95f0e', '#993404'];
   // Moyennes annuelles (µg/m³) : limite légale UE actuelle (directive 2008/50/CE, reprise par le tableau 2 de l'annexe I de la directive (UE) 2024/2881),
   // limite UE à atteindre au 1er janvier 2030 (tableau 1 de la même annexe) et valeur guide OMS 2021. L'ozone n'a pas de limite sur la moyenne annuelle.
@@ -205,7 +204,6 @@
       map.on('mouseout', hideTip);
       legend();
       map.getPane('mask').style.opacity = 0;
-      if (!window.__airStreetFitted) { window.__airStreetFitted = true; map.fitBounds(STREET.bbox, { padding: [10, 10] }); }
       return;
     }
     if (!cells) {
@@ -227,8 +225,6 @@
     map.on('mouseout', hideTip);
     legend();
     map.getPane('mask').style.opacity = 0;
-    GRID_BOUNDS = GRID_BOUNDS || layer.getBounds();
-    if (!window.__airFitted && !selectedCommune) { window.__airFitted = true; map.fitBounds(GRID_BOUNDS, { padding: [20, 20] }); }
   }
 
   // Utilisé par la fenêtre d'adresse : mêmes seuils, mêmes données

@@ -44,7 +44,6 @@
     const name = layerName(sourceSelect.value, indicatorSelect.value, Number(yearSelect.value));
     layer = L.tileLayer.wms(SERVICE, { layers: name, format: 'image/png', transparent: true, version: '1.1.1', pane: 'noise', opacity: 0.65, attribution: 'Bruitparif' }).addTo(map);
     mapLegend.setTheme(`${t('noiseSource_' + sourceSelect.value)} · ${t('noiseInd_' + indicatorSelect.value)}, ${yearSelect.value}<br><img class="noise-legend" alt="${t('noise')}" src="${legendUrl(name)}">`, []);
-    if (map.getZoom() < 11 && !selectedCommune) map.setView([48.8566, 2.3522], 12);
   }
 
   // Une seule couche de couleur à la fois : population, criminalité et air se retirent quand le bruit s'active, et inversement

@@ -73,15 +73,29 @@ function framing() {
   return { paddingTopLeft: [330, 20], paddingBottomRight: [selectedCommune ? 360 : 20, 20] };
 }
 
-// Désélection : la carte reste où elle est (recadrage sur tout le territoire seulement avec overview, bouton de réinitialisation)
-function selectCommune(code, overview = false) {
+// Règle : la carte ne change d'échelle que sur demande explicite (molette, + / −, boutons « Zoomer » et « Voir… », recherche d'adresse).
+// Cocher une case ou choisir un territoire ne la bouge pas ; si ce qu'on vient de choisir est hors de l'écran, elle glisse sans changer d'échelle.
+function reveal(bounds, whole = false) {
+  const size = map.getSize();
+  const { paddingTopLeft = [0, 0], paddingBottomRight = [0, 0] } = framing();
+  const free = L.bounds(paddingTopLeft, [size.x - paddingBottomRight[0], size.y - paddingBottomRight[1]]);
+  if (free.max.x - free.min.x < 100) { free.min.x = 0; free.max.x = size.x; }
+  const target = L.bounds(map.latLngToContainerPoint(bounds.getNorthWest()), map.latLngToContainerPoint(bounds.getSouthEast()));
+  // whole : un bout visible suffit (ligne de métro) ; sinon le milieu du territoire doit se voir
+  if (whole ? free.intersects(target) : free.contains(target.getCenter()) || target.contains(free)) return;
+  map.panBy(target.getCenter().subtract(free.getCenter()));
+}
+
+// view : 'zoom' (bouton « Zoomer sur… »), 'all' (tout le territoire), sinon la carte garde son échelle
+function selectCommune(code, view) {
   selectedCommune = code;
   map.closePopup();
   document.getElementById('commune-select').value = code || '';
   selectionListeners.forEach((listener) => listener());
   const commune = communes.find((c) => c.properties.NISCODE === code);
-  if (commune) map.fitBounds(commune.layer.getBounds(), framing());
-  else if (overview && regionBounds) map.fitBounds(regionBounds, framing());
+  if (commune && view === 'zoom') map.fitBounds(commune.layer.getBounds(), framing());
+  else if (commune) reveal(commune.layer.getBounds());
+  else if (view === 'all' && regionBounds) map.fitBounds(regionBounds, framing());
 }
 
 // Point dans un polygone GeoJSON (règle pair-impair)
@@ -160,7 +174,7 @@ function quarterPopup(p) {
 }
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-commune]');
-  if (button) selectCommune(button.dataset.commune);
+  if (button) selectCommune(button.dataset.commune, 'zoom');
 });
 
 const compareButton = (id) => `<button type="button" class="action" data-compare-id="${id}">${t('addCompare')}</button>`;
@@ -216,7 +230,6 @@ function setTerritory(on) {
   regionReady.then(drawRegion).catch(console.error);
   if (selectedCommune && !communes.some((c) => c.properties.NISCODE === selectedCommune)) selectCommune(null);
   territoryListeners.forEach((listener) => listener());
-  regionReady.then(() => { if (!selectedCommune) map.fitBounds(regionBounds, framing()); });
 }
 checkbox('show-pc').checked = petiteCouronne;
 checkbox('show-pc').addEventListener('change', (e) => setTerritory(e.target.checked));
@@ -289,7 +302,7 @@ getJson('zones_police.geojson').then((data) => { policeData = data; refreshPolic
 const toggle = (layer, on) => { if (layer) (on ? layer.addTo(map) : map.removeLayer(layer)); };
 checkbox('show-communes').addEventListener('change', (e) => toggle(communesLayer, e.target.checked));
 checkbox('show-police').addEventListener('change', (e) => toggle(policeLayer, e.target.checked));
-document.getElementById('reset').addEventListener('click', () => selectCommune(null, true));
+document.getElementById('reset').addEventListener('click', () => selectCommune(null, 'all'));
 
 const normalize = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 document.getElementById('search').addEventListener('input', (e) => {
