@@ -17,6 +17,7 @@ const riskApi = {};
   const CHEM = { toxique: '#7e22ce', chimie: '#be185d', solvant: '#0f766e', inflammable: '#ea580c', dechet: '#78350f', milieu: '#2563eb' };
   const chemKind = (p) => Object.keys(CHEM).find((k) => p.familles.includes(k)) || 'toxique';
   const SOIL = '#a16207';
+  const FUEL = '#dc2626';
   const VOLT = (kv) => (kv >= 380 ? '#5b21b6' : kv >= 220 ? '#8b5cf6' : '#c4b5fd');
   // Couches nationales (cadrage sur la France) et régionales (cadrage sur ~120 km autour de Paris)
   const NATIONAL = ['chk-seveso', 'chk-seveso-zones', 'chk-nuclear', 'chk-nuclear-zones'];
@@ -28,7 +29,7 @@ const riskApi = {};
     ['chk-quarries', 'naturalRisks', 'quarries'], ['chk-gypsum', 'naturalRisks', 'gypsum'],
     ['chk-quake', 'naturalRisks', 'quake'],
     ['chk-seveso', 'industrialRisks', 'seveso'], ['chk-seveso-zones', 'industrialRisks', 'sevesoZones'], ['chk-pipelines', 'industrialRisks', 'pipelines'],
-    ['chk-chemical', 'industrialRisks', 'chemical'], ['chk-soil', 'industrialRisks', 'soil'],
+    ['chk-chemical', 'industrialRisks', 'chemical'], ['chk-soil', 'industrialRisks', 'soil'], ['chk-fuel', 'industrialRisks', 'fuelRisk'],
     ['chk-power', 'industrialRisks', 'power'], ['chk-subs', 'industrialRisks', 'subs'], ['chk-lines', 'industrialRisks', 'lines'], ['chk-water', 'industrialRisks', 'waterSites'],
     ['chk-nuclear', 'industrialRisks', 'nuclear'], ['chk-nuclear-zones', 'industrialRisks', 'nuclearZones'],
   ];
@@ -106,11 +107,31 @@ const riskApi = {};
     // Anciennes carrières et gypse (secteurs du PLU de Paris)
     async quarries() { return underground('carriere'); },
     async gypsum() { return underground('gypse'); },
-    // Canalisations de transport de matières dangereuses (Géorisques, Île-de-France)
+    // Canalisations de transport de matières dangereuses (Géorisques, Île-de-France) : la fiche liste tous les ouvrages dont la bande couvre le point cliqué
     async pipelines() {
-      return L.geoJSON(await load('canalisations'), { pane: 'riskAreas',
-        style: ({ properties: p }) => ({ color: PIPES[p.fluide], weight: 2, opacity: 0.9 }),
-        onEachFeature: ({ properties: p }, layer) => layer.bindTooltip(`${t(`pipe_${p.fluide}`)}${p.transporteur ? ` – ${t('transporteur')} : ${p.transporteur}` : ''}`, { sticky: true }) });
+      const features = await load('canalisations');
+      const one = ({ properties: p }) => `<b>${t(`pipe_${p.fluide}`)}</b>${p.nom ? `<br>${escapeHtml(p.nom)}` : ''}<br>`
+        + `${p.poste ? `${t('pipeSite')}<br>` : ''}${row(t('pipeDiameter'), p.dn ? `${p.dn.join(' / ')} mm` : '')}${row(t('pipeYear'), p.annee)}${row(t('transporteur'), p.transporteur)}${row(t('pipeBand'), p.largeur ? `≈ ${number(p.largeur)} m` : '')}`;
+      const layer = L.geoJSON(features, { pane: 'riskAreas',
+        style: ({ properties: p }) => ({ color: PIPES[p.fluide], weight: 1.5, opacity: 0.9, fillOpacity: 0.2 }),
+        onEachFeature: ({ properties: p }, item) => item.bindTooltip(() => `${t(`pipe_${p.fluide}`)}${p.nom ? ` – ${escapeHtml(p.nom)}` : ''}`, { sticky: true }) });
+      return layer.on('click', (e) => {
+        const here = features.filter((f) => inGeometry([e.latlng.lng, e.latlng.lat], f.geometry));
+        const list = (here.length ? here : [e.layer.feature]).sort((x, y) => (y.properties.dn?.[0] || 0) - (x.properties.dn?.[0] || 0));
+        L.popup({ maxWidth: 300, maxHeight: 280 }).setLatLng(e.latlng).setContent(`${list.slice(0, 6).map(one).join('<hr>')}${list.length > 6 ? `<hr>+ ${list.length - 6}` : ''}<small>${t('pipePopupNote')}</small>`).openOn(map);
+      });
+    },
+    // Stations-service du territoire, côté risque (prix et ruptures : lieux.js), avec la zone indicative de 75 m
+    async fuel() {
+      const { points } = await getJson('stations.json');
+      const codes = new Set(communes.map((c) => c.properties.NISCODE));
+      return L.layerGroup(points.filter((p) => codes.has(p[p.length - 1])).flatMap(([lon, lat, , name, address]) => {
+        const popup = () => `<b>${escapeHtml(name || t('stationsOne'))}</b><br>${escapeHtml(address)}<br><br>${t('fuelRiskPopup')}`;
+        return [
+          L.circle([lat, lon], { pane: 'riskAreas', radius: 75, color: FUEL, weight: 1, fillColor: FUEL, fillOpacity: 0.2, interactive: false }),
+          L.circleMarker([lat, lon], { pane: 'riskMarkers', radius: 5.5, color: '#fff', weight: 1.2, fillColor: FUEL, fillOpacity: 0.95 }).bindTooltip(escapeHtml(name || t('stationsOne'))).bindPopup(popup),
+        ];
+      }));
     },
     async power() {
       return L.layerGroup((await load('electricite')).filter((f) => f.properties.kind === 'centrale' && f.properties.source !== 'nucléaire').map(({ geometry, properties: p }) => L.marker(
@@ -210,6 +231,7 @@ const riskApi = {};
       on('chk-pipelines') ? Object.entries(PIPES).map(([k, color]) => `<div><i class="swatch line" style="background:${color}"></i><span>${t(`pipe_${k}`)}</span></div>`).join('') : '',
       on('chk-chemical') ? Object.entries(CHEM).map(([k, color]) => dot(color, t(`chem_${k}`))).join('') : '',
       on('chk-soil') ? dot(SOIL, t('soil')) : '',
+      on('chk-fuel') ? dot(FUEL, t('fuelRisk')) + dot('rgba(220,38,38,.3)', t('fuelRiskZone'), 'fill') : '',
       on('chk-power') ? sym('power', '⚡︎', t('power')) : '',
       on('chk-subs') ? dot(VOLT(400), '400 kV', 'sq') + dot(VOLT(225), '225 kV', 'sq') : '',
       on('chk-lines') ? `<div><i class="swatch line" style="background:${VOLT(400)}"></i><span>400 kV</span></div><div><i class="swatch line" style="background:${VOLT(225)}"></i><span>225 kV</span></div>` : '',
@@ -232,7 +254,7 @@ const riskApi = {};
     const box = ([id, , label]) => `<label><input type="checkbox" data-risk="${id}"${checkbox(id).checked ? ' checked' : ''}> ${t(label)}</label>`;
     const own = (name) => (data[name] || []).filter((f) => f.properties.commune === commune.properties?.NISCODE).length;
     const here = data.seveso_sites && data.electricite
-      ? `<p class="note">${t('sevesoIn')} : ${count('seveso_sites', geometry, () => true)} · ${t('chemicalShort')} : ${own('chimie')} · ${t('soilShort')} : ${own('sols')} · ${t('subs')} : ${count('electricite', geometry, (p) => p.kind === 'poste')}`
+      ? `<p class="note">${t('sevesoIn')} : ${count('seveso_sites', geometry, () => true)} · ${t('chemicalShort')} : ${own('chimie')} · ${t('soilShort')} : ${own('sols')} · ${t('stations')} : ${placeSets.stations.counts('communes', commune.properties?.NISCODE)?.total ?? '—'} · ${t('subs')} : ${count('electricite', geometry, (p) => p.kind === 'poste')}`
         + ` · ${t('power')} : ${count('electricite', geometry, (p) => p.kind === 'centrale')}`
         + ` · ${t('quarries')} / ${t('gypsum')} : ${(data.sous_sol || []).some((f) => intersects(f.geometry, geometry)) ? '✓' : '—'}</p>` : '';
     return `<p class="note">${t('riskScope')}</p>${here}<h4>${t('naturalRisks')}</h4>${DEFS.filter((d) => d[1] === 'naturalRisks').map(box).join('')}`
@@ -242,7 +264,7 @@ const riskApi = {};
   onLanguage(() => mapLegend.refresh());
   // Carrières, gypse, sites chimiques et sols pollués dépendent du territoire : couches reconstruites
   onTerritory(() => {
-    ['chk-quarries', 'chk-gypsum', 'chk-chemical', 'chk-soil'].forEach((id) => {
+    ['chk-quarries', 'chk-gypsum', 'chk-chemical', 'chk-soil', 'chk-fuel'].forEach((id) => {
       if (layers[id]) map.removeLayer(layers[id]);
       delete layers[id];
       delete building[id];
